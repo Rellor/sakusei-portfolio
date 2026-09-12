@@ -1,5 +1,5 @@
 import { client } from './client'
-import { urlForImage } from './image'
+import { urlForImage, getHotspot } from './image'
 import { detailedCases } from '../../data/cases'
 
 export async function getSanityCases() {
@@ -79,7 +79,7 @@ export async function getAllCases() {
   if (sanityCases && sanityCases.length > 0) {
     return sanityCases
   }
-  return Object.values(detailedCases)
+  return Object.values(detailedCases).map(normalizeStaticCase)
 }
 
 export async function getHomepageCases() {
@@ -125,7 +125,23 @@ export async function getCaseBySlug(slug: string) {
   if (sanityCase) {
     return sanityCase
   }
-  return Object.values(detailedCases).find((c) => c.button.slug === slug) ?? null
+  const staticCase = Object.values(detailedCases).find((c) => c.button.slug === slug)
+  return staticCase ? normalizeStaticCase(staticCase) : null
+}
+
+// Static fallback cases store photos as plain path strings; wrap them so they
+// match the {src, focalPoint} shape produced from Sanity's hotspot data.
+function normalizeStaticCase(c: any) {
+  const toImage = (src: unknown): ImageWithFocalPoint =>
+    typeof src === 'string' ? { src, focalPoint: undefined } : (src as ImageWithFocalPoint)
+  return {
+    ...c,
+    photos: {
+      main: toImage(c.photos?.main),
+      subs: (c.photos?.subs || []).map(toImage),
+      bottom: (c.photos?.bottom || []).map(toImage),
+    },
+  }
 }
 
 export const defaultSiteSettings = {
@@ -275,14 +291,22 @@ function resolveImg(img: any): string {
   return urlForImage(img)?.url() || ''
 }
 
+type ImageWithFocalPoint = { src: string; focalPoint?: { x: number; y: number } }
+
+function resolveImgWithFocalPoint(img: any): ImageWithFocalPoint {
+  return { src: resolveImg(img), focalPoint: getHotspot(img) }
+}
+
 function transformSanityCase(c: any) {
   const cardImg = resolveImg(c.cardImage) || resolveImg(c.mainPhoto) || (c.subPhotos?.[0] ? resolveImg(c.subPhotos[0]) : '')
+  const cardFocalPoint = getHotspot(c.cardImage) || getHotspot(c.mainPhoto) || getHotspot(c.subPhotos?.[0])
 
   return {
     button: {
       slug: c.slug,
       title: c.title,
       src: cardImg,
+      focalPoint: cardFocalPoint,
     },
     client: {
       name: c.clientName || c.title,
@@ -302,9 +326,9 @@ function transformSanityCase(c: any) {
       description: c.whatWeDidDescription || '',
     },
     photos: {
-      main: resolveImg(c.mainPhoto),
-      subs: (c.subPhotos || []).map((img: any) => resolveImg(img)).filter(Boolean),
-      bottom: (c.bottomPhotos || []).map((img: any) => resolveImg(img)).filter(Boolean),
+      main: resolveImgWithFocalPoint(c.mainPhoto),
+      subs: (c.subPhotos || []).map((img: any) => resolveImgWithFocalPoint(img)).filter((p: ImageWithFocalPoint) => p.src),
+      bottom: (c.bottomPhotos || []).map((img: any) => resolveImgWithFocalPoint(img)).filter((p: ImageWithFocalPoint) => p.src),
     },
     video: c.videoUrl ? { url: c.videoUrl } : undefined,
     process: c.process || [],

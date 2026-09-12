@@ -7,6 +7,7 @@ type caseItemProps = {
   slug: string;
   rowSpan?: number;
   src?: string;
+  focalPoint?: { x: number; y: number };
   className?: string;
   description: string;
   aspectRatio?: "video" | "long";
@@ -18,6 +19,7 @@ export default function CaseItem({
   title,
   slug,
   src,
+  focalPoint,
   rowSpan,
   description,
   aspectRatio = "video",
@@ -49,7 +51,9 @@ export default function CaseItem({
       style={{
         backgroundImage: getImageBg(src),
         backgroundSize: "cover",
-        backgroundPosition: "center",
+        backgroundPosition: focalPoint
+          ? `${focalPoint.x * 100}% ${focalPoint.y * 100}%`
+          : "center",
       }}
       className={`${usedStyle} aspectStyle relative flex items-end md:p-10 p-4 group overflow-hidden`}
     >

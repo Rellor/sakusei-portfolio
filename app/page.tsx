@@ -153,6 +153,7 @@ export default async function Home() {
                 category={c.project.type}
                 description={c.brief.description}
                 src={c.button.src}
+                focalPoint={c.button.focalPoint}
                 rowSpan={c.button.rowspan}
               />
             ))}

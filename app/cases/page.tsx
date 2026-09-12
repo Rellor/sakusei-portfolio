@@ -51,6 +51,7 @@ export default async function Cases() {
                 category={c.project.type}
                 description={c.brief.description}
                 src={c.button.src}
+                focalPoint={c.button.focalPoint}
               />
             ))}
           </ItemGrid>

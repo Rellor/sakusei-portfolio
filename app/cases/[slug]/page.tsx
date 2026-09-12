@@ -125,7 +125,7 @@ export default async function CasePage({ params }: Props) {
   const hasVideo = hasValue(videoUrl);
   const photos = "photos" in caseData ? caseData.photos : undefined;
   const hasPhotos =
-    hasValue(photos?.main) ||
+    hasValue(photos?.main?.src) ||
     hasValue(photos?.subs) ||
     hasValue(photos?.bottom);
 
@@ -136,6 +136,9 @@ export default async function CasePage({ params }: Props) {
     }
     return `/${src}`;
   };
+
+  const toObjectPosition = (focalPoint?: { x: number; y: number }) =>
+    focalPoint ? `${focalPoint.x * 100}% ${focalPoint.y * 100}%` : "center";
 
   return (
     <div>
@@ -245,17 +248,18 @@ export default async function CasePage({ params }: Props) {
 
             <div className="grid grid-cols-3 gap-1">
               <Image
-                src={toImageSrc(photos?.main || "cases/placeholder-main.jpg")}
+                src={toImageSrc(photos?.main?.src || "cases/placeholder-main.jpg")}
                 alt="Bottom photo 1"
                 width={400}
                 height={300}
                 sizes="(max-width: 768px) 33vw, 22vw"
                 quality={90}
                 className="bg-gray aspect-4/3 w-full object-cover"
+                style={{ objectPosition: toObjectPosition(photos?.main?.focalPoint) }}
               />
               <Image
                 src={toImageSrc(
-                  photos?.subs?.[0] || "cases/placeholder-sub1.jpg",
+                  photos?.subs?.[0]?.src || "cases/placeholder-sub1.jpg",
                 )}
                 alt="Bottom photo 2"
                 width={400}
@@ -263,10 +267,11 @@ export default async function CasePage({ params }: Props) {
                 sizes="(max-width: 768px) 33vw, 22vw"
                 quality={90}
                 className="bg-gray aspect-4/3 w-full object-cover"
+                style={{ objectPosition: toObjectPosition(photos?.subs?.[0]?.focalPoint) }}
               />
               <Image
                 src={toImageSrc(
-                  photos?.subs?.[1] || "cases/placeholder-sub2.jpg",
+                  photos?.subs?.[1]?.src || "cases/placeholder-sub2.jpg",
                 )}
                 alt="Bottom photo 3"
                 width={400}
@@ -274,10 +279,11 @@ export default async function CasePage({ params }: Props) {
                 sizes="(max-width: 768px) 33vw, 22vw"
                 quality={90}
                 className="bg-gray aspect-4/3 w-full object-cover"
+                style={{ objectPosition: toObjectPosition(photos?.subs?.[1]?.focalPoint) }}
               />
               <Image
                 src={toImageSrc(
-                  photos?.bottom?.[0] || "cases/placeholder-bottom1.jpg",
+                  photos?.bottom?.[0]?.src || "cases/placeholder-bottom1.jpg",
                 )}
                 alt="Bottom photo 1"
                 width={400}
@@ -285,10 +291,11 @@ export default async function CasePage({ params }: Props) {
                 sizes="(max-width: 768px) 33vw, 22vw"
                 quality={90}
                 className="bg-gray aspect-4/3 w-full object-cover"
+                style={{ objectPosition: toObjectPosition(photos?.bottom?.[0]?.focalPoint) }}
               />
               <Image
                 src={toImageSrc(
-                  photos?.bottom?.[1] || "cases/placeholder-bottom2.jpg",
+                  photos?.bottom?.[1]?.src || "cases/placeholder-bottom2.jpg",
                 )}
                 alt="Bottom photo 2"
                 width={400}
@@ -296,10 +303,11 @@ export default async function CasePage({ params }: Props) {
                 sizes="(max-width: 768px) 33vw, 22vw"
                 quality={90}
                 className="bg-gray aspect-4/3 w-full object-cover"
+                style={{ objectPosition: toObjectPosition(photos?.bottom?.[1]?.focalPoint) }}
               />
               <Image
                 src={toImageSrc(
-                  photos?.bottom?.[2] || "cases/placeholder-bottom3.jpg",
+                  photos?.bottom?.[2]?.src || "cases/placeholder-bottom3.jpg",
                 )}
                 alt="Bottom photo 3"
                 width={400}
@@ -307,6 +315,7 @@ export default async function CasePage({ params }: Props) {
                 sizes="(max-width: 768px) 33vw, 22vw"
                 quality={90}
                 className="bg-gray aspect-4/3 w-full object-cover"
+                style={{ objectPosition: toObjectPosition(photos?.bottom?.[2]?.focalPoint) }}
               />
             </div>
           </div>
