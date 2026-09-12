@@ -3,7 +3,7 @@ import Button from "../src/components/UI/button";
 import Section from "../src/components/UI/section";
 import ItemGrid from "../src/components/UI/itemGrid";
 import CaseItem from "../src/components/UI/caseItem";
-import { detailedCases } from "../../data/cases";
+import { getAllCases } from "@/sanity/lib/queries";
 
 export const metadata: Metadata = {
   title: "Cases",
@@ -11,7 +11,9 @@ export const metadata: Metadata = {
     "Bekijk geselecteerde videoproductie-cases van Sakusei Studio. Van brand films tot social content — elk project is een verhaal.",
 };
 
-export default function Cases() {
+export default async function Cases() {
+  const casesList = await getAllCases();
+
   return (
     <div>
       <div>
@@ -41,7 +43,7 @@ export default function Cases() {
           noTopPadding={true}
         >
           <ItemGrid aspectRatio="long" cols={3}>
-            {Object.values(detailedCases).map((c) => (
+            {casesList.map((c: any) => (
               <CaseItem
                 key={c.button.slug}
                 slug={c.button.slug}

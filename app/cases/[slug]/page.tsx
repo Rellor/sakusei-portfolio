@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import Section from "../../src/components/UI/section";
-import { detailedCases } from "../../../data/cases";
+import { getAllCases, getCaseBySlug } from "@/sanity/lib/queries";
 import Header from "@/app/src/components/UI/header";
 import ItemGrid from "@/app/src/components/UI/itemGrid";
 import StepItem from "@/app/src/components/UI/stepItem";
@@ -12,25 +12,24 @@ type Props = {
   params: Promise<{ slug: string }>;
 };
 
-export function generateStaticParams() {
-  return Object.values(detailedCases).map((c) => ({
+export async function generateStaticParams() {
+  const cases = await getAllCases();
+  return cases.map((c: any) => ({
     slug: c.button.slug,
   }));
 }
 
 export default async function CasePage({ params }: Props) {
   const { slug } = await params;
-  const caseData = Object.values(detailedCases).find(
-    (c) => c.button.slug === slug,
-  );
+  const caseData = await getCaseBySlug(slug);
 
   if (!caseData) {
     notFound();
   }
 
   // Find next case for navigation
-  const casesArr = Object.values(detailedCases);
-  const currentIdx = casesArr.findIndex((c) => c.button.slug === slug);
+  const casesArr = await getAllCases();
+  const currentIdx = casesArr.findIndex((c: any) => c.button.slug === slug);
   const nextIdx = (currentIdx + 1) % casesArr.length;
   const nextCase = casesArr[nextIdx];
 
@@ -130,7 +129,13 @@ export default async function CasePage({ params }: Props) {
     hasValue(photos?.subs) ||
     hasValue(photos?.bottom);
 
-  const toImageSrc = (src: string) => (src.startsWith("/") ? src : `/${src}`);
+  const toImageSrc = (src: string) => {
+    if (!src) return "";
+    if (src.startsWith("http://") || src.startsWith("https://") || src.startsWith("/")) {
+      return src;
+    }
+    return `/${src}`;
+  };
 
   return (
     <div>

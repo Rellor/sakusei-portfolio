@@ -35,13 +35,19 @@ export default function CaseItem({
         ? "aspect-[560/400]"
         : "aspect-3/4";
 
-  // TODO: Move aspect ratio logic to parent grid view
+  const getImageBg = (url?: string) => {
+    if (!url) return undefined;
+    if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("/")) {
+      return `url("${url}")`;
+    }
+    return `url("/${url}")`;
+  };
 
   return (
     <Link
       href={`/cases/${slug}`}
       style={{
-        backgroundImage: src ? `url(/${src.replace(/^\//, "")})` : undefined,
+        backgroundImage: getImageBg(src),
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}

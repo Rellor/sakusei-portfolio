@@ -8,7 +8,7 @@ import ItemGrid from "./src/components/UI/itemGrid";
 import CaseItem from "./src/components/UI/caseItem";
 import StepItem from "./src/components/UI/stepItem";
 import { Check, Handshake, Lightbulb, SwitchCamera } from "lucide-react";
-import { detailedCases } from "../data/cases";
+import { getAllCases } from "@/sanity/lib/queries";
 
 export const metadata: Metadata = {
   title: "Home | Sakusei Studio",
@@ -45,7 +45,9 @@ const overItems = [
   },
 ];
 
-export default function Home() {
+export default async function Home() {
+  const casesList = await getAllCases();
+
   return (
     <div>
       <div>
@@ -142,7 +144,7 @@ export default function Home() {
             link="/cases"
           />
           <ItemGrid cols={2}>
-            {Object.values(detailedCases).map((c) => (
+            {casesList.map((c: any) => (
               <CaseItem
                 key={c.button.slug}
                 slug={c.button.slug}
