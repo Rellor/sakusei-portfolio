@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Button from "../src/components/UI/button";
 import Section from "../src/components/UI/section";
+import { getSiteSettings } from "@/sanity/lib/queries";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -8,7 +9,9 @@ export const metadata: Metadata = {
     "Neem contact op met Sakusei Studio. Plan een vrijblijvend gesprek en ontdek wat wij voor uw merk kunnen betekenen.",
 };
 
-export default function Contact() {
+export default async function Contact() {
+  const settings = await getSiteSettings();
+
   return (
     <div>
       <div>
@@ -48,9 +51,9 @@ export default function Contact() {
               </span>
               <a
                 className="hover:text-red transition-all duration-300 w-fit"
-                href="mailto:julian@sakusei-studio.com"
+                href={`mailto:${settings.email}`}
               >
-                julian@sakusei-studio.com
+                {settings.email}
               </a>
             </li>
 
@@ -60,9 +63,11 @@ export default function Contact() {
               </span>
               <a
                 className="hover:text-red transition-all duration-300 w-fit"
-                href="https://www.google.com/maps/place/Purmerend,+Noord-Holland"
+                href={settings.locationUrl}
+                target="_blank"
+                rel="noopener noreferrer"
               >
-                Purmerend, Noord-Holland
+                {settings.location}
               </a>
             </li>
 
@@ -70,7 +75,7 @@ export default function Contact() {
               <span className="text-red uppercase font-semibold text-[10px] tracking-[2px] w-fit">
                 Responstijd
               </span>
-              <p>Binnen 24 uur</p>
+              <p>{settings.responseTime}</p>
             </li>
 
             <li className="flex flex-col gap-1 border-b border-white/15 pb-4">
@@ -80,14 +85,18 @@ export default function Contact() {
               <div>
                 <a
                   className="hover:text-red transition-all duration-300 w-fit"
-                  href="https://www.linkedin.com/company/128554168/admin/inbox/"
+                  href={settings.linkedinUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
                   LinkedIn
                 </a>
                 <span className="mx-2">|</span>
                 <a
                   className="hover:text-red transition-all duration-300 w-fit"
-                  href="https://www.instagram.com/sakusei_studio?igsh=MWV6ejV4cDF1bGZnbA=="
+                  href={settings.instagramUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
                 >
                   Instagram
                 </a>
@@ -97,7 +106,7 @@ export default function Contact() {
           <Button
             text="Plan een gesprek"
             type="button"
-            href="https://koalendar.com/e/sakusei"
+            href={settings.bookingUrl}
             color="light"
             className="max-md:w-full max-md:justify-center"
           />

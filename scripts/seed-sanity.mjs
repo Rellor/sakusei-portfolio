@@ -124,6 +124,112 @@ async function seed() {
     console.log(`Created document ${res._id}`)
   }
 
+  // Seed Pricing Plans
+  console.log('\nProcessing Pricing Plans...')
+  const pricingPlans = [
+    {
+      _id: 'plan-essential',
+      _type: 'pricingPlan',
+      plan: 'Essential',
+      summary: 'Perfect voor een sterke bedrijfsvideo of campagnevideo',
+      price: '€1950',
+      period: 'Eenmalig, ex. BTW',
+      featured: false,
+      features: [
+        'Strategische intake & conceptbespreking',
+        'Halve filmdag op locatie',
+        '1 professionele hoofdvideo',
+        'Professionele montage & kleurcorrectie',
+        'Rechtenvrije muziek inbegrepen',
+        '2 revisierondes',
+        'Oplevering in meerdere formaten',
+        'Geschikt voor website, LinkedIn en presentaties',
+        'Ideaal voor bedrijven die hun merk professioneel willen presenteren met een krachtige video.',
+      ],
+      order: 1,
+    },
+    {
+      _id: 'plan-growth',
+      _type: 'pricingPlan',
+      plan: 'Growth',
+      summary: 'Voor bedrijven die structureel content willen creeren uit een productiedag',
+      price: '€3350',
+      period: 'Eenmalig, ex. BTW',
+      featured: true,
+      badge: 'Meest gekozen',
+      features: [
+        'Strategische intake & contentplan',
+        'Volledige filmdag op locatie',
+        '1 hero-video (campagne of bedrijfsfilm)',
+        "3 uitgewerkte video's voor verschillende doeleinden",
+        'Meerdere social media snippets uit dezelfde shoot',
+        'Professionele montage & kleurcorrectie',
+        'Motion graphics & ondertiteling',
+        'Rechtenvrije muziek inbegrepen',
+        '3 revisierondes',
+        'Oplevering in alle relevante formaten',
+        'Content voor LinkedIn, Instagram, website en advertenties',
+        'Ideaal voor bedrijven die meerdere kanalen tegelijk willen vullen met professionele content.',
+      ],
+      order: 2,
+    },
+    {
+      _id: 'plan-content-partner',
+      _type: 'pricingPlan',
+      plan: 'Content partner',
+      summary:
+        'Voor bedrijven die structureel zichtbaar willen zijn en elke maand nieuwe content nodig hebben voor social media, marketing en recruitment.',
+      price: 'Vanaf € 1.450 p.m.',
+      period: 'Ex. BTW',
+      featured: false,
+      features: [
+        'Maandelijkse contentstrategie sessie',
+        '1 of meerdere filmdagen per maand',
+        'Doorlopende contentplanning',
+        'Contentkalender inbegrepen',
+        "Social video's voor meerdere platformen",
+        'Campagne- en merkcontent',
+        'Prioriteit in planning & productie',
+        'Snelle doorlooptijden',
+        'Vast aanspreekpunt',
+        'Doorlopende optimalisatie op basis van resultaten',
+        'Contentpartner in plaats van losse leverancier',
+        'Ideaal voor bedrijven die continu zichtbaar willen zijn zonder zelf content te hoeven organiseren.',
+      ],
+      order: 3,
+    },
+  ]
+
+  for (const planDoc of pricingPlans) {
+    const res = await client.createOrReplace(planDoc)
+    console.log(`Created pricing plan ${res._id}`)
+  }
+
+  // Seed Site Settings
+  console.log('\nProcessing Site Settings...')
+  const siteSettingsDoc = {
+    _id: 'siteSettings',
+    _type: 'siteSettings',
+    title: 'Global Site Settings',
+    email: 'julian@sakusei-studio.com',
+    location: 'Purmerend, Noord-Holland',
+    locationUrl: 'https://www.google.com/maps/place/Purmerend,+Noord-Holland',
+    responseTime: 'Binnen 24 uur',
+    instagramUrl: 'https://www.instagram.com/sakusei_studio?igsh=MWV6ejV4cDF1bGZnbA==',
+    linkedinUrl: 'https://www.linkedin.com/company/128554168/admin/inbox/',
+    bookingUrl: 'https://koalendar.com/e/sakusei',
+    footerTagline:
+      'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
+    selectedCases: cases.map((c) => ({
+      _type: 'reference',
+      _ref: `case-${c.button.slug}`,
+      _key: `ref-${c.button.slug}`,
+    })),
+  }
+
+  const settingsRes = await client.createOrReplace(siteSettingsDoc)
+  console.log(`Created site settings ${settingsRes._id}`)
+
   console.log('\nSeed completed successfully!')
 }
 

@@ -8,7 +8,7 @@ import ItemGrid from "./src/components/UI/itemGrid";
 import CaseItem from "./src/components/UI/caseItem";
 import StepItem from "./src/components/UI/stepItem";
 import { Check, Handshake, Lightbulb, SwitchCamera } from "lucide-react";
-import { getAllCases } from "@/sanity/lib/queries";
+import { getHomepageCases, getSiteSettings } from "@/sanity/lib/queries";
 
 export const metadata: Metadata = {
   title: "Home | Sakusei Studio",
@@ -46,7 +46,8 @@ const overItems = [
 ];
 
 export default async function Home() {
-  const casesList = await getAllCases();
+  const casesList = await getHomepageCases();
+  const settings = await getSiteSettings();
 
   return (
     <div>
@@ -214,7 +215,7 @@ export default async function Home() {
           <Button
             text="Neem contact op"
             type="button"
-            href="https://koalendar.com/e/sakusei"
+            href={settings.bookingUrl}
             color="light"
             className="max-md:w-full max-md:justify-center"
           />

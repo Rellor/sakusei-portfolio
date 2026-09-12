@@ -4,6 +4,7 @@ import Section from "../src/components/UI/section";
 import Header from "../src/components/UI/header";
 import ProcessSteps from "../src/components/UI/processSteps";
 import PriceItem from "../src/components/UI/priceItem";
+import { getPricingPlans, getSiteSettings } from "@/sanity/lib/queries";
 
 const pricingPlans = [
   {
@@ -108,7 +109,9 @@ export const metadata: Metadata = {
     "Transparante prijzen en een helder werkproces. Ontdek onze pakketten en hoe wij van concept tot scherm werken.",
 };
 
-export default function ProcessAndPricing() {
+export default async function ProcessAndPricing() {
+  const pricingPlans = await getPricingPlans();
+  const settings = await getSiteSettings();
   return (
     <div>
       <div>
@@ -167,7 +170,7 @@ export default function ProcessAndPricing() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {pricingPlans.map((plan) => (
+            {pricingPlans.map((plan: any) => (
               <PriceItem key={plan.plan} {...plan} />
             ))}
           </div>
@@ -188,7 +191,7 @@ export default function ProcessAndPricing() {
           <Button
             text="Bespreek uw project"
             type="button"
-            href="https://koalendar.com/e/sakusei"
+            href={settings.bookingUrl}
             color="light"
             className="max-md:w-full max-md:justify-center"
           />

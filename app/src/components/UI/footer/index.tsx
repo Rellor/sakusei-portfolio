@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { getSiteSettings } from "@/sanity/lib/queries";
 
 const brand = {
   tagline:
@@ -32,7 +33,16 @@ type FooterProps = {
   className?: string;
 };
 
-export default function Footer({ className }: FooterProps) {
+export default async function Footer({ className }: FooterProps) {
+  const settings = await getSiteSettings();
+
+  const dynamicContactLinks = [
+    { label: settings.email, href: `mailto:${settings.email}` },
+    { label: settings.location, href: settings.locationUrl },
+    { label: "Instagram", href: settings.instagramUrl },
+    { label: "LinkedIn", href: settings.linkedinUrl },
+  ];
+
   return (
     <footer className={`bg-black border-t border-white/10 ${className ?? ""}`}>
       <div className="max-w-6xl mx-auto px-4 pt-16 pb-0 relative">
@@ -75,7 +85,7 @@ export default function Footer({ className }: FooterProps) {
               sakusei
             </Link>
             <p className="text-white/50 text-sm leading-relaxed">
-              {brand.tagline}
+              {settings.footerTagline}
             </p>
           </div>
 
@@ -127,20 +137,18 @@ export default function Footer({ className }: FooterProps) {
               Contact
             </h4>
             <ul className="flex flex-col gap-2">
-              {contactLinks.length > 0 ? (
-                contactLinks.map((link) => (
-                  <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-white/50 text-sm hover:text-white transition-colors duration-200"
-                    >
-                      {link.label}
-                    </a>
-                  </li>
-                ))
-              ) : (
-                <li className="text-white/20 text-sm">Binnenkort</li>
-              )}
+              {dynamicContactLinks.map((link) => (
+                <li key={link.label}>
+                  <a
+                    href={link.href}
+                    target={link.href.startsWith("http") ? "_blank" : undefined}
+                    rel={link.href.startsWith("http") ? "noopener noreferrer" : undefined}
+                    className="text-white/50 text-sm hover:text-white transition-colors duration-200"
+                  >
+                    {link.label}
+                  </a>
+                </li>
+              ))}
             </ul>
           </div>
         </div>
