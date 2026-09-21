@@ -37,6 +37,11 @@ const client = createClient({
   useCdn: false,
 })
 
+// Seed data is Dutch; wrap it in the localized field shape. English is left
+// empty so queries fall back to Dutch until a translation is entered.
+const nl = (value) =>
+  value === undefined || value === null || value === '' ? undefined : { nl: value }
+
 async function uploadImage(relPath) {
   if (!relPath) return null
   const cleanPath = relPath.startsWith('/') ? relPath.slice(1) : relPath
@@ -101,22 +106,30 @@ async function seed() {
         _type: 'slug',
         current: slug,
       },
-      category: caseData.project?.type || '',
+      category: nl(caseData.project?.type),
       clientName: caseData.client?.name || '',
       year: caseData.project?.year ? Number(caseData.project.year) : undefined,
-      duration: caseData.project?.duration || undefined,
+      duration: nl(caseData.project?.duration),
       platforms: caseData.project?.platforms || [],
       cardImage,
-      briefTitle: caseData.brief?.title || 'Opdracht',
-      briefDescription: caseData.brief?.description || '',
-      whatWeDidTitle: caseData.whatWeDid?.title || 'Aanpak',
-      whatWeDidDescription: caseData.whatWeDid?.description || '',
+      briefTitle: nl(caseData.brief?.title || 'Opdracht'),
+      briefDescription: nl(caseData.brief?.description),
+      whatWeDidTitle: nl(caseData.whatWeDid?.title || 'Aanpak'),
+      whatWeDidDescription: nl(caseData.whatWeDid?.description),
       mainPhoto,
       subPhotos,
       bottomPhotos,
       videoUrl: caseData.video?.url || undefined,
-      process: caseData.process || [],
-      effect: caseData.effect || [],
+      process: (caseData.process || []).map((step) => ({
+        ...step,
+        title: nl(step.title),
+        description: nl(step.description),
+      })),
+      effect: (caseData.effect || []).map((item) => ({
+        ...item,
+        title: nl(item.title),
+        data: nl(item.data),
+      })),
       order: order++,
     }
 
@@ -201,7 +214,15 @@ async function seed() {
   ]
 
   for (const planDoc of pricingPlans) {
-    const res = await client.createOrReplace(planDoc)
+    const localizedPlan = {
+      ...planDoc,
+      plan: nl(planDoc.plan),
+      summary: nl(planDoc.summary),
+      period: nl(planDoc.period),
+      badge: nl(planDoc.badge),
+      features: nl(planDoc.features),
+    }
+    const res = await client.createOrReplace(localizedPlan)
     console.log(`Created pricing plan ${res._id}`)
   }
 
@@ -211,8 +232,9 @@ async function seed() {
     _id: 'siteSettings',
     _type: 'siteSettings',
     title: 'Global Site Settings',
-    footerTagline:
-      'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
+    footerTagline: nl(
+      'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.'
+    ),
   }
   const settingsRes = await client.createOrReplace(siteSettingsDoc)
   console.log(`Created site settings ${settingsRes._id}`)
@@ -225,7 +247,7 @@ async function seed() {
     email: 'julian@sakusei-studio.com',
     location: 'Purmerend, Noord-Holland',
     locationUrl: 'https://www.google.com/maps/place/Purmerend,+Noord-Holland',
-    responseTime: 'Binnen 24 uur',
+    responseTime: nl('Binnen 24 uur'),
     instagramUrl: 'https://www.instagram.com/sakusei_studio?igsh=MWV6ejV4cDF1bGZnbA==',
     linkedinUrl: 'https://www.linkedin.com/company/128554168/admin/inbox/',
     bookingUrl: 'https://koalendar.com/e/sakusei',

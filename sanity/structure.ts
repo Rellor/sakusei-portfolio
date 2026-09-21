@@ -6,6 +6,7 @@ import { DocumentsIcon } from '@sanity/icons/Documents'
 import { HomeIcon } from '@sanity/icons/Home'
 import { CaseIcon } from '@sanity/icons/Case'
 import { CreditCardIcon } from '@sanity/icons/CreditCard'
+import { TranslateIcon } from '@sanity/icons/Translate'
 
 // Singletons are edited as a single fixed document rather than a list, so the
 // document id is pinned to the schema name.
@@ -27,6 +28,8 @@ export const structure: StructureResolver = (S) =>
             .title('Pages')
             .items([singleton(S, 'homepage', 'Homepage').icon(HomeIcon)])
         ),
+
+      singleton(S, 'translations', 'Translations').icon(TranslateIcon),
 
       S.divider(),
 

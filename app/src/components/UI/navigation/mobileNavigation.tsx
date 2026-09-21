@@ -5,16 +5,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import LanguageSwitcher from "../languageSwitcher";
+import { localizedPath, stripLocale, type Locale } from "@/lib/i18n/config";
+import type { NavLabels } from "./Navigation";
 
-const navLinks = [
-  { href: "/", label: "Home" },
-  { href: "/cases", label: "Cases" },
-  { href: "/process-and-pricing", label: "Proces & prijzen" },
-  { href: "/about", label: "Over ons" },
-  { href: "/contact", label: "Contact" },
-];
+type MobileNavigationProps = {
+  locale: Locale;
+  labels: NavLabels;
+};
 
-export default function MobileNavigation() {
+export default function MobileNavigation({
+  locale,
+  labels,
+}: MobileNavigationProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
@@ -32,6 +35,18 @@ export default function MobileNavigation() {
     setIsOpen(false);
   }, [pathname]);
 
+  const navLinks = [
+    { path: "/", label: labels.home },
+    { path: "/cases", label: labels.cases },
+    { path: "/process-and-pricing", label: labels.processPricing },
+    { path: "/about", label: labels.about },
+    { path: "/contact", label: labels.contact },
+  ];
+
+  // Compare against the locale-stripped path so the active state works the
+  // same on the rewritten default locale and on prefixed ones.
+  const currentPath = stripLocale(pathname);
+
   return (
     <nav
       className={`${
@@ -39,21 +54,24 @@ export default function MobileNavigation() {
       } fixed top-0 left-0 right-0 z-50 transition-all duration-300 px-6 py-5 lg:hidden`}
     >
       <div className="flex items-center justify-between">
-        <a href="/" className="flex items-center gap-2">
+        <a href={localizedPath("/", locale)} className="flex items-center gap-2">
           <Image src="/fullLogoLight.svg" alt="Logo" width={120} height={120} />
         </a>
 
-        <button
-          type="button"
-          aria-label={isOpen ? "Sluit menu" : "Open menu"}
-          aria-expanded={isOpen}
-          onClick={() => setIsOpen((prev) => !prev)}
-          className={`flex h-11 w-11 items-center justify-center bg-red text-white transition-transform duration-300 ${
-            isOpen ? "rotate-90" : "rotate-0"
-          }`}
-        >
-          {isOpen ? <X size={20} /> : <Menu size={20} />}
-        </button>
+        <div className="flex items-center gap-4">
+          <LanguageSwitcher locale={locale} label={labels.languageLabel} />
+          <button
+            type="button"
+            aria-label={isOpen ? labels.closeMenu : labels.openMenu}
+            aria-expanded={isOpen}
+            onClick={() => setIsOpen((prev) => !prev)}
+            className={`flex h-11 w-11 items-center justify-center bg-red text-white transition-transform duration-300 ${
+              isOpen ? "rotate-90" : "rotate-0"
+            }`}
+          >
+            {isOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </div>
 
       <div
@@ -64,16 +82,16 @@ export default function MobileNavigation() {
         <ul className="flex flex-col gap-1 pb-2">
           {navLinks.map((link, index) => (
             <li
-              key={link.href}
+              key={link.path}
               className={`transition-all duration-300 ${
                 isOpen ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
               }`}
               style={{ transitionDelay: isOpen ? `${index * 45}ms` : "0ms" }}
             >
               <Link
-                href={link.href}
+                href={localizedPath(link.path, locale)}
                 className={`block py-3 text-[12px] font-semibold tracking-[2.5px] uppercase transition-colors duration-300 ${
-                  pathname === link.href
+                  currentPath === link.path
                     ? "text-white"
                     : "text-white/70 hover:text-white"
                 }`}

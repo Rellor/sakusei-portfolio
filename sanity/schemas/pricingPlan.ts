@@ -8,13 +8,12 @@ export const pricingPlanSchema = defineType({
     defineField({
       name: 'plan',
       title: 'Plan Name',
-      type: 'string',
-      validation: (Rule) => Rule.required(),
+      type: 'localeString',
     }),
     defineField({
       name: 'summary',
       title: 'Summary / Tagline',
-      type: 'text',
+      type: 'localeText',
     }),
     defineField({
       name: 'price',
@@ -26,7 +25,7 @@ export const pricingPlanSchema = defineType({
     defineField({
       name: 'period',
       title: 'Period / BTW label',
-      type: 'string',
+      type: 'localeString',
       description: 'e.g. Eenmalig, ex. BTW or Ex. BTW',
     }),
     defineField({
@@ -38,14 +37,13 @@ export const pricingPlanSchema = defineType({
     defineField({
       name: 'badge',
       title: 'Badge Text (Optional)',
-      type: 'string',
+      type: 'localeString',
       description: 'e.g. Meest gekozen',
     }),
     defineField({
       name: 'features',
       title: 'Features List',
-      type: 'array',
-      of: [{ type: 'string' }],
+      type: 'localeStringList',
     }),
     defineField({
       name: 'order',
@@ -53,6 +51,9 @@ export const pricingPlanSchema = defineType({
       type: 'number',
     }),
   ],
+  preview: {
+    select: { title: 'plan.nl', subtitle: 'price' },
+  },
   orderings: [
     {
       title: 'Display Order',

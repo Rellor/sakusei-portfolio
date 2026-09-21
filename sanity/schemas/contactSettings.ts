@@ -37,10 +37,9 @@ export const contactSettingsSchema = defineType({
     defineField({
       name: 'responseTime',
       title: 'Response Time',
-      type: 'string',
+      type: 'localeString',
       group: 'details',
       description: 'Shown on the contact page, e.g. Binnen 24 uur.',
-      initialValue: 'Binnen 24 uur',
     }),
     defineField({
       name: 'instagramUrl',

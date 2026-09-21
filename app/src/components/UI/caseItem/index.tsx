@@ -1,7 +1,9 @@
 import Link from "next/link";
 import Button from "../button";
+import { localizedPath, type Locale } from "@/lib/i18n/config";
 
 type caseItemProps = {
+  locale: Locale;
   category?: string;
   title: string;
   slug: string;
@@ -15,6 +17,7 @@ type caseItemProps = {
 };
 
 export default function CaseItem({
+  locale,
   category,
   title,
   slug,
@@ -47,7 +50,7 @@ export default function CaseItem({
 
   return (
     <Link
-      href={`/cases/${slug}`}
+      href={localizedPath(`/cases/${slug}`, locale)}
       style={{
         backgroundImage: getImageBg(src),
         backgroundSize: "cover",

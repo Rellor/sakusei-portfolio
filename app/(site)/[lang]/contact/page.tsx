@@ -1,16 +1,34 @@
 import type { Metadata } from "next";
-import Button from "../src/components/UI/button";
-import Section from "../src/components/UI/section";
+import { notFound } from "next/navigation";
+import Button from "@/app/src/components/UI/button";
+import Section from "@/app/src/components/UI/section";
 import { getContactSettings } from "@/sanity/lib/queries";
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { isLocale } from "@/lib/i18n/config";
+import { renderCopy, plainCopy } from "@/lib/i18n/copy";
+import { alternatesFor } from "@/lib/i18n/metadata";
 
-export const metadata: Metadata = {
-  title: "Contact",
-  description:
-    "Neem contact op met Sakusei Studio. Plan een vrijblijvend gesprek en ontdek wat wij voor uw merk kunnen betekenen.",
-};
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/contact">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  const t = await getDictionary(lang);
+  return {
+    title: t("contact.meta.title"),
+    description: plainCopy(t("contact.meta.description")),
+    alternates: alternatesFor("/contact", lang),
+  };
+}
 
-export default async function Contact() {
-  const settings = await getContactSettings();
+export default async function Contact({
+  params,
+}: PageProps<"/[lang]/contact">) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+
+  const t = await getDictionary(lang);
+  const settings = await getContactSettings(lang);
 
   return (
     <div>
@@ -21,11 +39,11 @@ export default async function Contact() {
         >
           <div className="max-w-6xl mx-auto w-full">
             <p className="text-red uppercase text-[11px] font-semibold tracking-[2px] w-fit">
-              Neem contact op
+              {t("contact.hero.subtitle")}
             </p>
 
             <h1 className="max-w-4xl text-white flex flex-col">
-              Laten we<span className="text-red"> praten.</span>
+              {renderCopy(t("contact.hero.title"))}
             </h1>
           </div>
         </div>
@@ -37,17 +55,16 @@ export default async function Contact() {
           noTopPadding={true}
         >
           <div className="max-w-3xl flex flex-col gap-2">
-            <h3>Een verhaal te vertellen?</h3>
+            <h3>{t("contact.intro.title")}</h3>
             <p className="text-white/55 max-w-xl">
-              Wij luisteren graag. Of u nu een idee heeft of nog niet weet waar
-              te beginnen — een gesprek kost niets en brengt altijd iets op.
+              {t("contact.intro.description")}
             </p>
           </div>
 
           <ul className="flex flex-col gap-6 max-w-xl">
             <li className="flex flex-col gap-1 border-b border-white/15 pb-4">
               <span className="text-red uppercase font-semibold text-[10px] tracking-[2px] w-fit">
-                E-mail
+                {t("contact.label.email")}
               </span>
               <a
                 className="hover:text-red transition-all duration-300 w-fit"
@@ -59,7 +76,7 @@ export default async function Contact() {
 
             <li className="flex flex-col gap-1 border-b border-white/15 pb-4">
               <span className="text-red uppercase font-semibold text-[10px] tracking-[2px] w-fit">
-                Locatie
+                {t("contact.label.location")}
               </span>
               <a
                 className="hover:text-red transition-all duration-300 w-fit"
@@ -73,14 +90,14 @@ export default async function Contact() {
 
             <li className="flex flex-col gap-1 border-b border-white/15 pb-4">
               <span className="text-red uppercase font-semibold text-[10px] tracking-[2px] w-fit">
-                Responstijd
+                {t("contact.label.responseTime")}
               </span>
               <p>{settings.responseTime}</p>
             </li>
 
             <li className="flex flex-col gap-1 border-b border-white/15 pb-4">
               <span className="text-red uppercase font-semibold text-[10px] tracking-[2px] w-fit">
-                Sociale media
+                {t("contact.label.social")}
               </span>
               <div>
                 <a
@@ -104,7 +121,7 @@ export default async function Contact() {
             </li>
           </ul>
           <Button
-            text="Plan een gesprek"
+            text={t("contact.cta.button")}
             type="button"
             href={settings.bookingUrl}
             color="light"

@@ -16,14 +16,12 @@ export const siteSettingsSchema = defineType({
     defineField({
       name: 'footerTagline',
       title: 'Footer Brand Tagline',
-      type: 'text',
+      type: 'localeText',
       description: 'The short brand line under the logo in the footer.',
-      initialValue:
-        'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
     }),
   ],
   preview: {
-    select: { subtitle: 'footerTagline' },
+    select: { subtitle: 'footerTagline.nl' },
     prepare: ({ subtitle }) => ({ title: 'Site Settings', subtitle }),
   },
 })

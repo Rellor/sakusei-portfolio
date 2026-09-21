@@ -9,6 +9,8 @@ type PriceItemProps = {
   features: string[];
   featured?: boolean;
   badge?: string;
+  ctaText: string;
+  ctaHref: string;
 };
 
 export default function PriceItem({
@@ -19,6 +21,8 @@ export default function PriceItem({
   features,
   featured = false,
   badge,
+  ctaText,
+  ctaHref,
 }: PriceItemProps) {
   return (
     <div
@@ -72,10 +76,10 @@ export default function PriceItem({
       </ul>
 
       <Button
-        href="/contact"
+        href={ctaHref}
         type="button"
         color={featured ? "light" : "border"}
-        text="Plan een kennismaking"
+        text={ctaText}
         className=" w-full justify-center"
       />
     </div>

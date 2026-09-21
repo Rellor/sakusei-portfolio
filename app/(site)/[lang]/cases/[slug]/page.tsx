@@ -1,6 +1,10 @@
 import { notFound } from "next/navigation";
-import Section from "../../src/components/UI/section";
+import type { Metadata } from "next";
+import Section from "@/app/src/components/UI/section";
 import { getAllCases, getCaseBySlug } from "@/sanity/lib/queries";
+import { getDictionary } from "@/lib/i18n/dictionary";
+import { isLocale, localizedPath, locales, defaultLocale } from "@/lib/i18n/config";
+import { alternatesFor } from "@/lib/i18n/metadata";
 import Header from "@/app/src/components/UI/header";
 import ItemGrid from "@/app/src/components/UI/itemGrid";
 import StepItem from "@/app/src/components/UI/stepItem";
@@ -8,30 +12,46 @@ import Button from "@/app/src/components/UI/button";
 import Link from "next/link";
 import Image from "next/image";
 
-type Props = {
-  params: Promise<{ slug: string }>;
-};
-
 export async function generateStaticParams() {
-  const cases = await getAllCases();
-  return cases.map((c: any) => ({
-    slug: c.button.slug,
-  }));
+  // Slugs are shared across locales, so every case is prerendered per language.
+  const cases = await getAllCases(defaultLocale);
+  return locales.flatMap((lang) =>
+    cases.map((c: any) => ({ lang, slug: c.button.slug }))
+  );
+}
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/cases/[slug]">): Promise<Metadata> {
+  const { lang, slug } = await params;
+  if (!isLocale(lang)) return {};
+  const caseData = await getCaseBySlug(slug, lang);
+  if (!caseData) return {};
+  return {
+    title: caseData.button.title,
+    description: caseData.brief?.description?.slice(0, 160),
+    alternates: alternatesFor(`/cases/${slug}`, lang),
+  };
 }
 
 type ProcessStep = { title?: string; description?: string };
 type EffectItem = { title?: string; data?: string };
 
-export default async function CasePage({ params }: Props) {
-  const { slug } = await params;
-  const caseData = await getCaseBySlug(slug);
+export default async function CasePage({
+  params,
+}: PageProps<"/[lang]/cases/[slug]">) {
+  const { lang, slug } = await params;
+  if (!isLocale(lang)) notFound();
+
+  const t = await getDictionary(lang);
+  const caseData = await getCaseBySlug(slug, lang);
 
   if (!caseData) {
     notFound();
   }
 
   // Find next case for navigation
-  const casesArr = await getAllCases();
+  const casesArr = await getAllCases(lang);
   const currentIdx = casesArr.findIndex((c: any) => c.button.slug === slug);
   const nextIdx = (currentIdx + 1) % casesArr.length;
   const nextCase = casesArr[nextIdx];
@@ -86,15 +106,15 @@ export default async function CasePage({ params }: Props) {
   };
 
   const projectItems = [
-    { label: "Type", value: caseData.project?.type },
-    { label: "Year", value: caseData.project?.year },
+    { label: t("caseDetail.meta.type"), value: caseData.project?.type },
+    { label: t("caseDetail.meta.year"), value: caseData.project?.year },
     {
-      label: "Duration",
+      label: t("caseDetail.meta.duration"),
       value:
         "duration" in caseData.project ? caseData.project.duration : undefined,
     },
     {
-      label: "Platforms",
+      label: t("caseDetail.meta.platforms"),
       value: caseData.project?.platforms?.length
         ? caseData.project.platforms.join(", ")
         : undefined,
@@ -151,10 +171,10 @@ export default async function CasePage({ params }: Props) {
         className="flex flex-col gap-2"
       >
         <Link
-          href="/cases"
+          href={localizedPath("/cases", lang)}
           className="text-white/55 hover:text-white transition-all duration-300 text-sm flex items-center gap-1 uppercase tracking-[2px] text-[12px] md:mb-40 mb-12 w-fit p-2 pl-0"
         >
-          <span className="pr-1">←</span> Terug naar cases
+          <span className="pr-1">←</span> {t("caseDetail.back")}
         </Link>
         <p className="text-red uppercase text-[11px] font-semibold tracking-[2px]">
           {caseData.button.title}
@@ -191,8 +211,8 @@ export default async function CasePage({ params }: Props) {
           className="flex gap-8 justify-between max-md:flex-col"
         >
           <Header
-            title="Wat de klant wilde."
-            subtitle="De opdracht"
+            title={t("caseDetail.brief.title")}
+            subtitle={t("caseDetail.brief.subtitle")}
             style="light"
             type="h3"
             isSubHeading={true}
@@ -210,7 +230,7 @@ export default async function CasePage({ params }: Props) {
         >
           <p className="text-red flex gap-2 uppercase tracking-[2px] text-[10px] font-semibold items-center">
             <span className="w-4 h-px bg-red" />
-            Sfeerimpressie
+            {t("caseDetail.gallery.label")}
           </p>
           <div className="space-y-1 w-full">
             {/* <div className="grid grid-cols-3 grid-rows-2 gap-1">
@@ -333,8 +353,8 @@ export default async function CasePage({ params }: Props) {
           className="flex flex-col gap-8 justify-between"
         >
           <Header
-            title="Het proces."
-            subtitle="Hoe we dit hebben aangepakt"
+            title={t("caseDetail.process.title")}
+            subtitle={t("caseDetail.process.subtitle")}
             style="light"
             type="h3"
             isSubHeading={true}
@@ -362,8 +382,8 @@ export default async function CasePage({ params }: Props) {
           noTopPadding={hasPhotos ? true : hasProcess ? false : true}
         >
           <Header
-            title="Wat we hebben gedaan."
-            subtitle="Onze aanpak"
+            title={t("caseDetail.approach.title")}
+            subtitle={t("caseDetail.approach.subtitle")}
             style="light"
             type="h3"
             isSubHeading={true}
@@ -381,8 +401,8 @@ export default async function CasePage({ params }: Props) {
           noTopPadding={true}
         >
           <Header
-            title="Het effect."
-            subtitle="resultaten"
+            title={t("caseDetail.effect.title")}
+            subtitle={t("caseDetail.effect.subtitle")}
             style="light"
             type="h3"
             isSubHeading={true}
@@ -410,7 +430,7 @@ export default async function CasePage({ params }: Props) {
         >
           <p className="text-red flex gap-2 uppercase tracking-[2px] text-[10px] font-semibold items-center">
             <span className="w-4 h-px bg-red" />
-            Bekijk het eindresultaat.
+            {t("caseDetail.video.label")}
           </p>
           <div className="w-full aspect-video rounded-lg overflow-hidden border border-white/10">
             <iframe
@@ -433,15 +453,15 @@ export default async function CasePage({ params }: Props) {
       >
         <Header
           title={nextCase.client.name}
-          subtitle="Volgende case"
+          subtitle={t("caseDetail.next.subtitle")}
           style="dark"
           type="h2"
           isSubHeading={true}
           noLine={true}
         />
         <Button
-          text={`Bekijk ${nextCase.button.title}`}
-          href={`/cases/${nextCase.button.slug}`}
+          text={t("caseDetail.next.button", { name: nextCase.button.title })}
+          href={localizedPath(`/cases/${nextCase.button.slug}`, lang)}
           color="dark"
         ></Button>
       </Section>
