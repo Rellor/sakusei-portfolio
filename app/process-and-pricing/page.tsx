@@ -4,7 +4,7 @@ import Section from "../src/components/UI/section";
 import Header from "../src/components/UI/header";
 import ProcessSteps from "../src/components/UI/processSteps";
 import PriceItem from "../src/components/UI/priceItem";
-import { getPricingPlans, getSiteSettings } from "@/sanity/lib/queries";
+import { getPricingPlans, getContactSettings } from "@/sanity/lib/queries";
 
 const pricingPlans = [
   {
@@ -111,7 +111,7 @@ export const metadata: Metadata = {
 
 export default async function ProcessAndPricing() {
   const pricingPlans = await getPricingPlans();
-  const settings = await getSiteSettings();
+  const settings = await getContactSettings();
   return (
     <div>
       <div>

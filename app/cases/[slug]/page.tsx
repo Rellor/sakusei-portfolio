@@ -19,6 +19,9 @@ export async function generateStaticParams() {
   }));
 }
 
+type ProcessStep = { title?: string; description?: string };
+type EffectItem = { title?: string; data?: string };
+
 export default async function CasePage({ params }: Props) {
   const { slug } = await params;
   const caseData = await getCaseBySlug(slug);
@@ -98,15 +101,15 @@ export default async function CasePage({ params }: Props) {
     },
   ].filter((item) => hasValue(item.value));
 
-  const processItems = (
+  const processItems: ProcessStep[] = (
     "process" in caseData && Array.isArray(caseData.process)
-      ? caseData.process
+      ? (caseData.process as ProcessStep[])
       : []
   ).filter((step) => hasValue(step.title) || hasValue(step.description));
 
-  const effectItems = (
+  const effectItems: EffectItem[] = (
     "effect" in caseData && Array.isArray(caseData.effect)
-      ? caseData.effect
+      ? (caseData.effect as EffectItem[])
       : []
   ).filter((item) => hasValue(item.title) || hasValue(item.data));
 
@@ -342,7 +345,7 @@ export default async function CasePage({ params }: Props) {
                 key={index}
                 style="dark"
                 amount={index + 1}
-                title={step.title}
+                title={step.title ?? ""}
                 description={step.description}
               />
             ))}
@@ -390,7 +393,7 @@ export default async function CasePage({ params }: Props) {
                 key={index}
                 style="dark"
                 amount={null}
-                title={step.title}
+                title={step.title ?? ""}
                 data={step.data}
               />
             ))}

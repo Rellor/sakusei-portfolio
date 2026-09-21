@@ -2,30 +2,32 @@ import { client } from './client'
 import { urlForImage, getHotspot } from './image'
 import { detailedCases } from '../../data/cases'
 
+const CASE_PROJECTION = `
+  _id,
+  title,
+  "slug": slug.current,
+  category,
+  clientName,
+  year,
+  duration,
+  platforms,
+  cardImage,
+  briefTitle,
+  briefDescription,
+  whatWeDidTitle,
+  whatWeDidDescription,
+  mainPhoto,
+  subPhotos,
+  bottomPhotos,
+  videoUrl,
+  process,
+  effect
+`
+
 export async function getSanityCases() {
   try {
     const cases = await client.fetch(`
-      *[_type == "case"] | order(order asc) {
-        _id,
-        title,
-        "slug": slug.current,
-        category,
-        clientName,
-        year,
-        duration,
-        platforms,
-        cardImage,
-        briefTitle,
-        briefDescription,
-        whatWeDidTitle,
-        whatWeDidDescription,
-        mainPhoto,
-        subPhotos,
-        bottomPhotos,
-        videoUrl,
-        process,
-        effect
-      }
+      *[_type == "case"] | order(order asc) { ${CASE_PROJECTION} }
     `)
 
     if (!cases || cases.length === 0) {
@@ -42,27 +44,7 @@ export async function getSanityCases() {
 export async function getSanityCaseBySlug(slug: string) {
   try {
     const c = await client.fetch(
-      `*[_type == "case" && slug.current == $slug][0] {
-        _id,
-        title,
-        "slug": slug.current,
-        category,
-        clientName,
-        year,
-        duration,
-        platforms,
-        cardImage,
-        briefTitle,
-        briefDescription,
-        whatWeDidTitle,
-        whatWeDidDescription,
-        mainPhoto,
-        subPhotos,
-        bottomPhotos,
-        videoUrl,
-        process,
-        effect
-      }`,
+      `*[_type == "case" && slug.current == $slug][0] { ${CASE_PROJECTION} }`,
       { slug }
     )
 
@@ -84,34 +66,14 @@ export async function getAllCases() {
 
 export async function getHomepageCases() {
   try {
-    const settings = await client.fetch(`
-      *[_type == "siteSettings"][0] {
-        selectedCases[]-> {
-          _id,
-          title,
-          "slug": slug.current,
-          category,
-          clientName,
-          year,
-          duration,
-          platforms,
-          cardImage,
-          briefTitle,
-          briefDescription,
-          whatWeDidTitle,
-          whatWeDidDescription,
-          mainPhoto,
-          subPhotos,
-          bottomPhotos,
-          videoUrl,
-          process,
-          effect
-        }
+    const homepage = await client.fetch(`
+      *[_type == "homepage"][0] {
+        selectedCases[]-> { ${CASE_PROJECTION} }
       }
     `)
 
-    if (settings?.selectedCases && settings.selectedCases.length > 0) {
-      return settings.selectedCases.map((c: any) => transformSanityCase(c))
+    if (homepage?.selectedCases && homepage.selectedCases.length > 0) {
+      return homepage.selectedCases.map((c: any) => transformSanityCase(c))
     }
   } catch (error) {
     console.warn('Error fetching selected cases from Sanity:', error)
@@ -145,6 +107,11 @@ function normalizeStaticCase(c: any) {
 }
 
 export const defaultSiteSettings = {
+  footerTagline:
+    'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
+}
+
+export const defaultContactSettings = {
   email: 'julian@sakusei-studio.com',
   location: 'Purmerend, Noord-Holland',
   locationUrl: 'https://www.google.com/maps/place/Purmerend,+Noord-Holland',
@@ -152,33 +119,19 @@ export const defaultSiteSettings = {
   instagramUrl: 'https://www.instagram.com/sakusei_studio?igsh=MWV6ejV4cDF1bGZnbA==',
   linkedinUrl: 'https://www.linkedin.com/company/128554168/admin/inbox/',
   bookingUrl: 'https://koalendar.com/e/sakusei',
-  footerTagline: 'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
 }
 
+/** Site-wide branding. Contact details live in `getContactSettings`. */
 export async function getSiteSettings() {
   try {
     const settings = await client.fetch(`
       *[_type == "siteSettings"][0] {
-        email,
-        location,
-        locationUrl,
-        responseTime,
-        instagramUrl,
-        linkedinUrl,
-        bookingUrl,
         footerTagline
       }
     `)
 
     if (settings) {
       return {
-        email: settings.email || defaultSiteSettings.email,
-        location: settings.location || defaultSiteSettings.location,
-        locationUrl: settings.locationUrl || defaultSiteSettings.locationUrl,
-        responseTime: settings.responseTime || defaultSiteSettings.responseTime,
-        instagramUrl: settings.instagramUrl || defaultSiteSettings.instagramUrl,
-        linkedinUrl: settings.linkedinUrl || defaultSiteSettings.linkedinUrl,
-        bookingUrl: settings.bookingUrl || defaultSiteSettings.bookingUrl,
         footerTagline: settings.footerTagline || defaultSiteSettings.footerTagline,
       }
     }
@@ -187,6 +140,39 @@ export async function getSiteSettings() {
   }
 
   return defaultSiteSettings
+}
+
+/** Contact details and social links, used by the contact page and footer. */
+export async function getContactSettings() {
+  try {
+    const contact = await client.fetch(`
+      *[_type == "contactSettings"][0] {
+        email,
+        location,
+        locationUrl,
+        responseTime,
+        instagramUrl,
+        linkedinUrl,
+        bookingUrl
+      }
+    `)
+
+    if (contact) {
+      return {
+        email: contact.email || defaultContactSettings.email,
+        location: contact.location || defaultContactSettings.location,
+        locationUrl: contact.locationUrl || defaultContactSettings.locationUrl,
+        responseTime: contact.responseTime || defaultContactSettings.responseTime,
+        instagramUrl: contact.instagramUrl || defaultContactSettings.instagramUrl,
+        linkedinUrl: contact.linkedinUrl || defaultContactSettings.linkedinUrl,
+        bookingUrl: contact.bookingUrl || defaultContactSettings.bookingUrl,
+      }
+    }
+  } catch (error) {
+    console.warn('Error fetching contact settings from Sanity:', error)
+  }
+
+  return defaultContactSettings
 }
 
 export const defaultPricingPlans = [

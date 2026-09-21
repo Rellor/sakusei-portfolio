@@ -205,12 +205,23 @@ async function seed() {
     console.log(`Created pricing plan ${res._id}`)
   }
 
-  // Seed Site Settings
+  // Seed Site Settings (site-wide branding only)
   console.log('\nProcessing Site Settings...')
   const siteSettingsDoc = {
     _id: 'siteSettings',
     _type: 'siteSettings',
     title: 'Global Site Settings',
+    footerTagline:
+      'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
+  }
+  const settingsRes = await client.createOrReplace(siteSettingsDoc)
+  console.log(`Created site settings ${settingsRes._id}`)
+
+  // Seed Contact Settings
+  console.log('\nProcessing Contact Settings...')
+  const contactSettingsDoc = {
+    _id: 'contactSettings',
+    _type: 'contactSettings',
     email: 'julian@sakusei-studio.com',
     location: 'Purmerend, Noord-Holland',
     locationUrl: 'https://www.google.com/maps/place/Purmerend,+Noord-Holland',
@@ -218,17 +229,23 @@ async function seed() {
     instagramUrl: 'https://www.instagram.com/sakusei_studio?igsh=MWV6ejV4cDF1bGZnbA==',
     linkedinUrl: 'https://www.linkedin.com/company/128554168/admin/inbox/',
     bookingUrl: 'https://koalendar.com/e/sakusei',
-    footerTagline:
-      'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
+  }
+  const contactRes = await client.createOrReplace(contactSettingsDoc)
+  console.log(`Created contact settings ${contactRes._id}`)
+
+  // Seed Homepage (case selection)
+  console.log('\nProcessing Homepage...')
+  const homepageDoc = {
+    _id: 'homepage',
+    _type: 'homepage',
     selectedCases: cases.map((c) => ({
       _type: 'reference',
       _ref: `case-${c.button.slug}`,
       _key: `ref-${c.button.slug}`,
     })),
   }
-
-  const settingsRes = await client.createOrReplace(siteSettingsDoc)
-  console.log(`Created site settings ${settingsRes._id}`)
+  const homepageRes = await client.createOrReplace(homepageDoc)
+  console.log(`Created homepage ${homepageRes._id}`)
 
   console.log('\nSeed completed successfully!')
 }

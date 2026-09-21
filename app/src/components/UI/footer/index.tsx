@@ -1,11 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getSiteSettings } from "@/sanity/lib/queries";
-
-const brand = {
-  tagline:
-    "Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.",
-};
+import { getSiteSettings, getContactSettings } from "@/sanity/lib/queries";
 
 const pageLinks = [
   { label: "Home", href: "/" },
@@ -22,25 +17,21 @@ const serviceLinks = [
   { label: "Videoproductie", href: "#" },
 ];
 
-const contactLinks = [
-  { label: "info@sakusei.nl", href: "mailto:info@sakusei.nl" },
-  { label: "Purmerend, Noord-Holland", href: "#" },
-  { label: "Instagram", href: "#" },
-  { label: "LinkedIn", href: "#" },
-];
-
 type FooterProps = {
   className?: string;
 };
 
 export default async function Footer({ className }: FooterProps) {
-  const settings = await getSiteSettings();
+  const [settings, contact] = await Promise.all([
+    getSiteSettings(),
+    getContactSettings(),
+  ]);
 
   const dynamicContactLinks = [
-    { label: settings.email, href: `mailto:${settings.email}` },
-    { label: settings.location, href: settings.locationUrl },
-    { label: "Instagram", href: settings.instagramUrl },
-    { label: "LinkedIn", href: settings.linkedinUrl },
+    { label: contact.email, href: `mailto:${contact.email}` },
+    { label: contact.location, href: contact.locationUrl },
+    { label: "Instagram", href: contact.instagramUrl },
+    { label: "LinkedIn", href: contact.linkedinUrl },
   ];
 
   return (

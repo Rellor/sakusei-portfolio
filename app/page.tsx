@@ -8,7 +8,7 @@ import ItemGrid from "./src/components/UI/itemGrid";
 import CaseItem from "./src/components/UI/caseItem";
 import StepItem from "./src/components/UI/stepItem";
 import { Check, Handshake, Lightbulb, SwitchCamera } from "lucide-react";
-import { getHomepageCases, getSiteSettings } from "@/sanity/lib/queries";
+import { getHomepageCases, getContactSettings } from "@/sanity/lib/queries";
 
 export const metadata: Metadata = {
   title: "Home | Sakusei Studio",
@@ -47,7 +47,7 @@ const overItems = [
 
 export default async function Home() {
   const casesList = await getHomepageCases();
-  const settings = await getSiteSettings();
+  const settings = await getContactSettings();
 
   return (
     <div>

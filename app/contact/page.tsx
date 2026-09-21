@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Button from "../src/components/UI/button";
 import Section from "../src/components/UI/section";
-import { getSiteSettings } from "@/sanity/lib/queries";
+import { getContactSettings } from "@/sanity/lib/queries";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Contact() {
-  const settings = await getSiteSettings();
+  const settings = await getContactSettings();
 
   return (
     <div>

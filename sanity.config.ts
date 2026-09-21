@@ -1,7 +1,10 @@
 import { defineConfig } from 'sanity'
 import { structureTool } from 'sanity/structure'
 import { dataset, projectId } from './sanity/env'
-import { schemaTypes } from './sanity/schemas'
+import { schemaTypes, singletonTypes } from './sanity/schemas'
+import { structure } from './sanity/structure'
+
+const singletons = new Set<string>(singletonTypes)
 
 export default defineConfig({
   basePath: '/studio',
@@ -9,8 +12,14 @@ export default defineConfig({
   title: 'Sakusei Studio Content Manager',
   projectId,
   dataset,
-  plugins: [structureTool()],
+  plugins: [structureTool({ structure })],
   schema: {
     types: schemaTypes,
+  },
+  document: {
+    // Singletons are reachable only through the structure above, so keep them
+    // out of the global "create new" menu.
+    newDocumentOptions: (prev) =>
+      prev.filter((item) => !singletons.has(item.templateId)),
   },
 })
