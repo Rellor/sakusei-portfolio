@@ -515,3 +515,11 @@ export const translationEntries: Record<string, TranslationEntry> = Object.fromE
 )
 
 export const translationKeys = Object.keys(translationEntries)
+
+/**
+ * Sanity field names cannot contain dots, so `home.hero.title` is stored as
+ * `home_hero_title`. Shared by the schema, the query and the seed script.
+ */
+export function fieldNameForKey(key: string): string {
+  return key.replace(/\./g, '_')
+}

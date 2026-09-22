@@ -3,13 +3,13 @@
  * "Translations" document.
  *
  * Re-runnable and non-destructive: text the customer has already edited in the
- * studio is preserved. New keys are added with their defaults, labels are
- * refreshed, and keys removed from the code are dropped.
+ * studio is preserved. New keys are added with their defaults, and keys removed
+ * from the code are dropped.
  *
- * Usage: SANITY_API_WRITE_TOKEN=xxx node scripts/seed-translations.mjs [--dry-run]
+ * Usage: node --env-file=.env.local scripts/seed-translations.mjs [--dry-run]
  */
 import { createClient } from '@sanity/client'
-import { translationGroups } from '../lib/i18n/translations.ts'
+import { translationGroups, fieldNameForKey } from '../lib/i18n/translations.ts'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 
@@ -27,46 +27,44 @@ const client = createClient({ projectId, dataset, token, apiVersion: '2024-03-01
 async function seed() {
   console.log(`Syncing translations to ${projectId}/${dataset}${DRY_RUN ? ' (dry run)' : ''}...\n`)
 
-  const existing = await client.fetch(`*[_type == "translations"][0]`)
-
-  // Index what the editor has already changed, so we never overwrite it.
-  const edited = new Map()
-  if (existing) {
-    for (const group of translationGroups) {
-      for (const row of existing[group.name] ?? []) {
-        if (row?.key) edited.set(row.key, row)
-      }
-    }
-  }
+  const existing = (await client.fetch(`*[_id == "translations"][0]`)) ?? {}
 
   const doc = { _id: 'translations', _type: 'translations' }
   let added = 0
   let kept = 0
 
   for (const group of translationGroups) {
-    doc[group.name] = group.entries.map((entry) => {
-      const previous = edited.get(entry.key)
-      if (previous) kept++
+    for (const entry of group.entries) {
+      const field = fieldNameForKey(entry.key)
+      const previous = existing[field]
+      const hasEdit =
+        previous && typeof previous === 'object' && (previous.nl?.trim() || previous.en?.trim())
+
+      if (hasEdit) kept++
       else added++
-      return {
-        _type: 'translationRow',
-        _key: entry.key.replace(/\./g, '_'),
-        key: entry.key,
-        label: entry.label,
+
+      doc[field] = {
+        _type: entry.multiline ? 'localeText' : 'localeString',
         nl: previous?.nl ?? entry.nl,
         en: previous?.en ?? entry.en,
       }
-    })
+    }
   }
 
-  const removed = [...edited.keys()].filter(
-    (key) => !translationGroups.some((g) => g.entries.some((e) => e.key === key))
+  // Fields still stored but no longer in the dictionary (including the old
+  // array-shaped groups) are dropped by createOrReplace.
+  const currentFields = new Set(
+    translationGroups.flatMap((g) => g.entries.map((e) => fieldNameForKey(e.key)))
+  )
+  const stale = Object.keys(existing).filter(
+    (k) => !k.startsWith('_') && !currentFields.has(k)
   )
 
   console.log(`Groups:   ${translationGroups.length}`)
-  console.log(`New keys: ${added}`)
+  console.log(`Fields:   ${currentFields.size}`)
+  console.log(`Seeded:   ${added} (default text)`)
   console.log(`Existing: ${kept} (edits preserved)`)
-  if (removed.length) console.log(`Removed:  ${removed.length} -> ${removed.join(', ')}`)
+  if (stale.length) console.log(`Dropped:  ${stale.length} stale field(s) -> ${stale.join(', ')}`)
 
   if (!DRY_RUN) {
     const res = await client.createOrReplace(doc)

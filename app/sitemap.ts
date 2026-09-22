@@ -3,6 +3,9 @@ import { getAllCases } from '@/sanity/lib/queries'
 import { locales, defaultLocale, localizedPath } from '@/lib/i18n/config'
 import { siteUrl } from '@/lib/i18n/metadata'
 
+// Keep the sitemap fresh as cases are added in the CMS.
+export const revalidate = 3600
+
 const STATIC_PATHS = ['/', '/cases', '/about', '/contact', '/process-and-pricing']
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

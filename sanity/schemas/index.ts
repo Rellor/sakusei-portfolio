@@ -8,7 +8,7 @@ import { homepageSchema } from './homepage'
 import { siteSettingsSchema } from './siteSettings'
 import { contactSettingsSchema } from './contactSettings'
 import { pricingPlanSchema } from './pricingPlan'
-import { translationsSchema, translationRowSchema } from './translations'
+import { translationsSchema } from './translations'
 
 // Documents that exist exactly once. The studio structure edits these directly
 // and they are hidden from the "create new document" menu.
@@ -24,5 +24,4 @@ export const schemaTypes = [
   contactSettingsSchema,
   pricingPlanSchema,
   translationsSchema,
-  translationRowSchema,
 ]

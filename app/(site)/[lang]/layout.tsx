@@ -22,6 +22,10 @@ const unica = Unica_One({
   variable: "--font-unica",
 });
 
+// Re-render pages at most once a minute so CMS edits go live without a deploy.
+// Applies to every page nested under this layout.
+export const revalidate = 60;
+
 export function generateStaticParams() {
   return locales.map((lang) => ({ lang }));
 }

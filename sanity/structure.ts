@@ -1,4 +1,4 @@
-import type { StructureResolver } from 'sanity/structure'
+import type { StructureResolver, StructureBuilder } from 'sanity/structure'
 // This version of @sanity/icons only exposes icons via per-icon subpaths;
 // the package root exports just `Icon` and the `icons` map.
 import { CogIcon } from '@sanity/icons/Cog'
@@ -7,14 +7,34 @@ import { HomeIcon } from '@sanity/icons/Home'
 import { CaseIcon } from '@sanity/icons/Case'
 import { CreditCardIcon } from '@sanity/icons/CreditCard'
 import { TranslateIcon } from '@sanity/icons/Translate'
+import { EyeOpenIcon } from '@sanity/icons/EyeOpen'
+import { SitePreview } from './components/SitePreview'
 
-// Singletons are edited as a single fixed document rather than a list, so the
-// document id is pinned to the schema name.
-const singleton = (S: Parameters<StructureResolver>[0], schemaType: string, title: string) =>
-  S.listItem()
+/**
+ * Singletons are edited as a single fixed document rather than a list, so the
+ * document id is pinned to the schema name. `withPreview` adds a live view of
+ * the public site next to the form.
+ */
+const singleton = (
+  S: StructureBuilder,
+  schemaType: string,
+  title: string,
+  withPreview = false
+) => {
+  const document = S.document().schemaType(schemaType).documentId(schemaType).title(title)
+
+  return S.listItem()
     .title(title)
     .id(schemaType)
-    .child(S.document().schemaType(schemaType).documentId(schemaType).title(title))
+    .child(
+      withPreview
+        ? document.views([
+            S.view.form().title('Edit'),
+            S.view.component(SitePreview).title('Preview').icon(EyeOpenIcon),
+          ])
+        : document
+    )
+}
 
 export const structure: StructureResolver = (S) =>
   S.list()
@@ -26,10 +46,10 @@ export const structure: StructureResolver = (S) =>
         .child(
           S.list()
             .title('Pages')
-            .items([singleton(S, 'homepage', 'Homepage').icon(HomeIcon)])
+            .items([singleton(S, 'homepage', 'Homepage', true).icon(HomeIcon)])
         ),
 
-      singleton(S, 'translations', 'Translations').icon(TranslateIcon),
+      singleton(S, 'translations', 'Translations', true).icon(TranslateIcon),
 
       S.divider(),
 

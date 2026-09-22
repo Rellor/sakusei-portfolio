@@ -1,31 +1,13 @@
 import { defineField, defineType } from 'sanity'
-import { translationGroups } from '../../lib/i18n/translations'
+import { translationGroups, fieldNameForKey } from '../../lib/i18n/translations'
 
 /**
- * A single editable string. `key` and `label` are filled by the seed script and
- * locked, so the mapping to the code dictionary cannot be broken from the studio.
+ * All site text, as one field per string so an editor sees every text laid out
+ * with its label and both languages visible — no rows to expand.
+ *
+ * Tabs and fields are generated from the code dictionary, so adding an entry
+ * there (and re-running scripts/seed-translations.mjs) surfaces it here.
  */
-export const translationRowSchema = defineType({
-  name: 'translationRow',
-  title: 'Text',
-  type: 'object',
-  fields: [
-    defineField({ name: 'key', title: 'Key', type: 'string', readOnly: true, hidden: true }),
-    defineField({ name: 'label', title: 'Text', type: 'string', readOnly: true }),
-    defineField({ name: 'nl', title: 'Nederlands', type: 'text', rows: 2 }),
-    defineField({ name: 'en', title: 'English', type: 'text', rows: 2 }),
-  ],
-  preview: {
-    select: { title: 'label', subtitle: 'nl' },
-    prepare: ({ title, subtitle }) => ({
-      title: title || 'Untitled text',
-      subtitle: subtitle || '(empty)',
-    }),
-  },
-})
-
-// Tabs and fields are generated from the code dictionary, so adding a group
-// there automatically adds a tab here.
 export const translationsSchema = defineType({
   name: 'translations',
   title: 'Translations',
@@ -37,14 +19,15 @@ export const translationsSchema = defineType({
     title: group.title,
     default: index === 0,
   })),
-  fields: translationGroups.map((group) =>
-    defineField({
-      name: group.name,
-      title: group.title,
-      type: 'array',
-      group: group.name,
-      of: [{ type: 'translationRow' }],
-    })
+  fields: translationGroups.flatMap((group) =>
+    group.entries.map((entry) =>
+      defineField({
+        name: fieldNameForKey(entry.key),
+        title: entry.label,
+        type: entry.multiline ? 'localeText' : 'localeString',
+        group: group.name,
+      })
+    )
   ),
   preview: {
     prepare: () => ({ title: 'Translations' }),
