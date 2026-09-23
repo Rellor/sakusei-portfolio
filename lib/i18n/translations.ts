@@ -487,6 +487,23 @@ export const translationGroups: TranslationGroup[] = [
     ],
   },
   {
+    name: 'notFound',
+    title: '404 page',
+    entries: [
+      { key: 'notFound.hero.subtitle', label: 'Hero label', nl: 'Error 404', en: 'Error 404' },
+      { key: 'notFound.hero.title', label: 'Hero heading', nl: 'Deze scène is [geknipt.]', en: 'This scene got [cut.]' },
+      {
+        key: 'notFound.hero.description',
+        label: 'Hero paragraph',
+        multiline: true,
+        nl: 'De pagina die u zoekt bestaat niet (meer) of is verplaatst. Geen zorgen, de rest van de film staat nog gewoon klaar.',
+        en: "The page you're looking for doesn't exist or has moved. No worries, the rest of the film is still ready to roll.",
+      },
+      { key: 'notFound.cta.home', label: 'Main button', nl: 'Terug naar home', en: 'Back to home' },
+      { key: 'notFound.cta.cases', label: 'Second button', nl: 'Bekijk cases', en: 'View cases' },
+    ],
+  },
+  {
     name: 'footer',
     title: 'Footer',
     entries: [
