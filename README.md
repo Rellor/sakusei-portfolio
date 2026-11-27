@@ -12,14 +12,16 @@ npm run dev                  # site on http://localhost:3000, studio on /studio
 
 ## How content works
 
-- **Page text** lives in `lib/i18n/translations.ts`, grouped per page and section. That file is the single source of truth for *which* texts exist and their defaults; the studio form for each page is generated from it. Anything filled in in Sanity wins over the default.
-- **Lists** (steps, keywords, services …) are `kind: 'list'` entries; read them in a page with `t.list('key')`.
-- **Adding text:** add an entry to `translations.ts`, use it via `t('key')`, then run the sync script below so the field appears pre-filled in the studio.
+- **Pages** (homepage, about, cases, process & pricing, contact, and any page the editor adds) are a list of blocks. Block types are defined in `sanity/schemas/blocks.ts` and rendered by `app/src/components/blocks`. Pages are served by `app/(site)/[lang]/page.tsx` (homepage) and `app/(site)/[lang]/[...slug]/page.tsx` (everything else).
+- **Built-in content** for those pages lives in `lib/pageDefaults.ts`. The site falls back to it until Sanity has pages (or when Sanity can't be reached), and the sync script writes it into Sanity as the starting point.
+- **Shared text** (case page template, 404, menu & footer, SEO) is defined in `lib/i18n/translations.ts`; its studio forms are generated from that file and read with `t('key')`, `t.list()`, `t.link()` and `t.image()`.
+- **Cases** and **pricing plans** are their own documents; the case page at `/cases/<slug>` is a fixed template.
+- **Adding a block type:** add the schema in `blocks.ts` and a component in the `BLOCKS` map in `app/src/components/blocks`.
 
 ## Scripts
 
 ```bash
-# Fill empty studio fields with the current text, and set up drag-and-drop order.
+# Create the pages and fill empty studio fields with the current content.
 # Non-destructive; safe to re-run. Always try --dry-run first.
 node --env-file=.env.local scripts/sync-page-content.mjs --dry-run
 node --env-file=.env.local scripts/sync-page-content.mjs

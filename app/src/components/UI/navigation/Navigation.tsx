@@ -5,13 +5,9 @@ import { useEffect, useState } from "react";
 import Button from "../button";
 import LanguageSwitcher from "../languageSwitcher";
 import { localizedPath, type Locale } from "@/lib/i18n/config";
+import type { NavLink } from "@/lib/links";
 
 export type NavLabels = {
-  home: string;
-  cases: string;
-  processPricing: string;
-  about: string;
-  contact: string;
   openMenu: string;
   closeMenu: string;
   languageLabel: string;
@@ -24,9 +20,11 @@ type NavigationProps = {
   locale: Locale;
   labels: NavLabels;
   logo: NavLogo;
+  links: NavLink[];
+  button?: NavLink;
 };
 
-export default function Navigation({ locale, labels, logo }: NavigationProps) {
+export default function Navigation({ locale, labels, logo, links, button }: NavigationProps) {
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -57,25 +55,16 @@ export default function Navigation({ locale, labels, logo }: NavigationProps) {
       </a>
 
       <ul className="flex gap-6 text-white items-center">
-        <li>
-          <Button text={labels.home} type="link" href={href("/")} />
-        </li>
-        <li>
-          <Button text={labels.cases} type="link" href={href("/cases")} />
-        </li>
-        <li>
-          <Button
-            text={labels.processPricing}
-            type="link"
-            href={href("/process-and-pricing")}
-          />
-        </li>
-        <li>
-          <Button text={labels.about} type="link" href={href("/about")} />
-        </li>
-        <li>
-          <Button text={labels.contact} type="button" href={href("/contact")} />
-        </li>
+        {links.map((link) => (
+          <li key={`${link.href}-${link.label}`}>
+            <Button text={link.label} type="link" href={link.href} />
+          </li>
+        ))}
+        {button && (
+          <li>
+            <Button text={button.label} type="button" href={button.href} />
+          </li>
+        )}
         <li>
           <LanguageSwitcher
             locale={locale}

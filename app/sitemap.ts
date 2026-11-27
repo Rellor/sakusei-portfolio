@@ -1,18 +1,18 @@
 import type { MetadataRoute } from 'next'
 import { getAllCases } from '@/sanity/lib/queries'
+import { getAllPageSlugs } from '@/sanity/lib/pages'
 import { locales, defaultLocale, localizedPath } from '@/lib/i18n/config'
 import { siteUrl } from '@/lib/i18n/metadata'
 
 // Keep the sitemap fresh as cases are added in the CMS.
 export const revalidate = 3600
 
-const STATIC_PATHS = ['/', '/cases', '/about', '/contact', '/process-and-pricing']
-
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Slugs are shared across locales, so one fetch covers both languages.
-  const cases = await getAllCases(defaultLocale)
+  const [cases, pageSlugs] = await Promise.all([getAllCases(defaultLocale), getAllPageSlugs()])
   const paths = [
-    ...STATIC_PATHS,
+    '/',
+    ...pageSlugs.map((slug) => `/${slug}`),
     ...cases.map((c: any) => `/cases/${c.button.slug}`),
   ]
 

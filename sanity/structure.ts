@@ -22,20 +22,22 @@ import { SitePreview } from './components/SitePreview'
 import { HelpPane } from './components/HelpPane'
 import { pageGroups } from '../lib/i18n/translations'
 
-const previewPathByType: Record<string, string> = Object.fromEntries(
-  pageGroups.filter((g) => g.previewPath).map((g) => [g.docType, g.previewPath as string])
-)
-
-const pageIcons: Record<string, typeof DocumentIcon> = {
-  homepage: HomeIcon,
-  menuAndFooter: MenuIcon,
+const previewPathByType: Record<string, string> = {
+  homepage: '/',
+  ...Object.fromEntries(
+    pageGroups.filter((g) => g.previewPath).map((g) => [g.docType, g.previewPath as string])
+  ),
 }
+
+/** Document types whose preview follows their own web address. */
+const SELF_PREVIEW_TYPES = new Set(['case', 'page'])
 
 /** Edit form plus a live preview of the matching page. */
 const editorViews = (S: StructureBuilder, schemaType: string) => {
-  const isCase = schemaType === 'case'
   const previewPath = previewPathByType[schemaType]
-  if (!isCase && !previewPath) return [S.view.form().title('Edit').icon(EditIcon)]
+  if (!SELF_PREVIEW_TYPES.has(schemaType) && !previewPath) {
+    return [S.view.form().title('Edit').icon(EditIcon)]
+  }
 
   return [
     S.view.form().title('Edit').icon(EditIcon),
@@ -72,21 +74,15 @@ export const structure: StructureResolver = (S, context) =>
 
       S.divider(),
 
-      S.listItem()
+      singleton(S, 'homepage', 'Homepage').icon(HomeIcon),
+      S.documentTypeListItem('page')
         .title('Pages')
         .icon(DocumentsIcon)
         .child(
-          S.list()
+          S.documentTypeList('page')
             .title('Pages')
-            .items(
-              pageGroups
-                .filter((g) => g.docType !== 'siteSettings')
-                .map((g) =>
-                  singleton(S, g.docType, g.title).icon(pageIcons[g.docType] ?? DocumentIcon)
-                )
-            )
+            .defaultOrdering([{ field: 'slug.current', direction: 'asc' }])
         ),
-
       orderableDocumentListDeskItem({
         type: 'case',
         title: 'Cases',
@@ -101,6 +97,21 @@ export const structure: StructureResolver = (S, context) =>
         S,
         context,
       }),
+
+      S.divider(),
+
+      singleton(S, 'menuAndFooter', 'Menu & footer').icon(MenuIcon),
+      S.listItem()
+        .title('Shared text')
+        .icon(DocumentIcon)
+        .child(
+          S.list()
+            .title('Shared text')
+            .items([
+              singleton(S, 'caseDetailPage', 'Case pages'),
+              singleton(S, 'notFoundPage', 'Page not found (404)'),
+            ])
+        ),
 
       S.divider(),
 

@@ -1,21 +1,18 @@
 /**
- * Syncs the page text defined in lib/i18n/translations.ts into the Sanity page
- * documents (Homepage, About us, …, Menu & footer), so every field in the
- * studio shows the text that is currently on the site.
+ * Brings the Sanity content in line with the site, so the studio shows the
+ * text and images that are currently on the website.
  *
- * Re-runnable and non-destructive: anything already filled in in a page
- * document is kept. Empty fields are filled from, in order:
- *   1. the old single "Translations" document (and the old footer tagline in
- *      Site Settings), so earlier edits carry over;
- *   2. the defaults in the code.
+ * Re-runnable and non-destructive: anything already filled in is kept.
  *
- * It also:
- *   - fills button destinations and switches every section on;
- *   - uploads the current logos/icons from public/ into empty image fields, so
- *     the editor sees the artwork that is on the site;
- *   - moves case photos from the old fixed slots into the single "Photos" list;
- *   - gives cases and pricing plans a drag-and-drop order (orderRank), based on
- *     their old "Display order" numbers.
+ *  - Pages: creates the homepage blocks and the built-in pages (About us,
+ *    Cases, Process & pricing, Contact) from lib/pageDefaults.ts. The cases
+ *    picked for the homepage are carried over into its cases block.
+ *  - Menu: fills the menu links and button.
+ *  - Shared text (case pages, 404, menu & footer, SEO): fills empty fields from
+ *    the old "Translations" document, or else the defaults in the code.
+ *  - Images: uploads the built-in logos/icons from public/ into empty fields.
+ *  - Cases: moves photos from the old fixed slots into the "Photos" list.
+ *  - Order: gives cases and pricing plans a drag-and-drop order.
  *
  * Usage:
  *   node --env-file=.env.local scripts/sync-page-content.mjs --dry-run
@@ -28,6 +25,12 @@ import { basename, join } from 'node:path'
 import { createClient } from '@sanity/client'
 import { LexoRank } from 'lexorank'
 import { pageGroups, fieldNameForEntry, visibilityFieldName } from '../lib/i18n/translations.ts'
+import {
+  homepageDefault,
+  pageDefaults,
+  menuDefault,
+  defaultPageIdByPath,
+} from '../lib/pageDefaults.ts'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 const DELETE_OLD = process.argv.includes('--delete-old')
@@ -47,40 +50,130 @@ const key = () => randomUUID().replace(/-/g, '').slice(0, 12)
 const filled = (v) => typeof v === 'string' && v.trim() !== ''
 const hasText = (v) => v && typeof v === 'object' && (filled(v.nl) || filled(v.en))
 
+// ---------------------------------------------------------------------------
+// Turning code defaults into stored content
+// ---------------------------------------------------------------------------
+
+const uploadedAssets = new Map()
+
+/** Uploads a file from public/ once and returns its asset id. */
+async function uploadPublicFile(src) {
+  const file = join(process.cwd(), 'public', src)
+  if (!existsSync(file)) return undefined
+  if (!uploadedAssets.has(src)) {
+    if (DRY_RUN) uploadedAssets.set(src, `dry-run:${src}`)
+    else {
+      const asset = await client.assets.upload('image', createReadStream(file), { filename: basename(file) })
+      uploadedAssets.set(src, asset._id)
+    }
+  }
+  return uploadedAssets.get(src)
+}
+
 /**
- * How the old "Translations" document stored each list: one field per item.
- * Maps a list key to a function returning the old field names for item n
- * (1-based) per list field.
+ * Prepares default content for Sanity: adds `_key`s to list items, turns page
+ * links ('/contact') into references, and uploads built-in images.
  */
+async function prepare(value) {
+  if (Array.isArray(value)) {
+    const items = []
+    for (const item of value) {
+      const prepared = await prepare(item)
+      items.push(prepared && typeof prepared === 'object' && !prepared._key ? { _key: key(), ...prepared } : prepared)
+    }
+    return items
+  }
+  if (!value || typeof value !== 'object') return value
+
+  if (value._type === 'link' && value.kind === 'page' && typeof value.page === 'string') {
+    const ref = defaultPageIdByPath[value.page]
+    if (!ref) throw new Error(`No built-in page for link to ${value.page}`)
+    return { _type: 'link', kind: 'page', page: { _type: 'reference', _ref: ref } }
+  }
+  if (value._type === 'image' && typeof value.src === 'string') {
+    const assetId = await uploadPublicFile(value.src)
+    if (!assetId) return undefined
+    const rest = { ...value }
+    delete rest.src
+    return { ...rest, asset: { _type: 'reference', _ref: assetId } }
+  }
+
+  const out = {}
+  for (const [k, v] of Object.entries(value)) {
+    const prepared = await prepare(v)
+    if (prepared !== undefined) out[k] = prepared
+  }
+  return out
+}
+
+// ---------------------------------------------------------------------------
+// Pages built from blocks
+// ---------------------------------------------------------------------------
+
+async function syncBuilderPages(tx, byId) {
+  // Built-in pages first: the homepage's buttons link to them.
+  for (const page of pageDefaults) {
+    if (byId[page.id]) {
+      console.log(`  ${page.title.padEnd(32)} already exists, kept`)
+      continue
+    }
+    tx.createIfNotExists({
+      _id: page.id,
+      _type: 'page',
+      title: page.seoTitle,
+      slug: { _type: 'slug', current: page.path.slice(1) },
+      sections: await prepare(page.sections),
+      seoTitle: page.seoTitle,
+      seoDescription: page.seoDescription,
+    })
+    console.log(`  ${page.title.padEnd(32)} created with ${page.sections.length} sections`)
+  }
+
+  const home = byId.homepage ?? {}
+  if (Array.isArray(home.sections)) {
+    console.log(`  ${'Homepage'.padEnd(32)} already has sections, kept`)
+    return
+  }
+
+  const sections = await prepare(homepageDefault.sections)
+  // Carry over the cases that were picked for the homepage.
+  const selected = (home.selectedCases ?? []).filter((ref) => ref?._ref)
+  const casesBlock = sections.find((b) => b._type === 'casesBlock')
+  if (casesBlock && selected.length) {
+    casesBlock.cases = selected.map((ref) => ({ _key: ref._key ?? key(), _type: 'reference', _ref: ref._ref }))
+  }
+
+  // Fields of the old fixed homepage, now replaced by the blocks.
+  const keep = new Set(['sections', 'seoTitle', 'seoDescription'])
+  const stale = Object.keys(home).filter((k) => !k.startsWith('_') && !keep.has(k))
+
+  tx.createIfNotExists({ _id: 'homepage', _type: 'homepage' })
+  tx.patch('homepage', (p) =>
+    p
+      .set({
+        sections,
+        ...(hasText(home.seoTitle) ? {} : { seoTitle: homepageDefault.seoTitle }),
+        ...(hasText(home.seoDescription) ? {} : { seoDescription: homepageDefault.seoDescription }),
+      })
+      .unset(stale)
+  )
+  console.log(
+    `  ${'Homepage'.padEnd(32)} ${sections.length} sections${selected.length ? `, ${selected.length} selected case(s) carried over` : ''}`
+  )
+}
+
+// ---------------------------------------------------------------------------
+// Shared text documents (generated from lib/i18n/translations.ts)
+// ---------------------------------------------------------------------------
+
+/** How the old "Translations" document stored lists: one field per item. */
 const LEGACY_LISTS = {
-  'home.marquee': { count: 7, fields: (n) => ({ text: `home_marquee_${n}` }) },
-  'home.stats': {
-    count: 4,
-    fields: (n) => ({ value: `home_stats_${n}_value`, description: `home_stats_${n}_description` }),
-  },
-  'home.process.steps': {
-    count: 4,
-    fields: (n) => ({
-      title: `home_process_step${n}_title`,
-      description: `home_process_step${n}_description`,
-    }),
-  },
-  'about.values': {
-    count: 4,
-    fields: (n) => ({ title: `about_values_${n}_title`, description: `about_values_${n}_description` }),
-  },
-  'about.lens.tags': { count: 3, fields: (n) => ({ text: `about_lens_tag${n}` }) },
-  'about.enso.tags': { count: 3, fields: (n) => ({ text: `about_enso_tag${n}` }) },
-  'pricing.steps': {
-    count: 5,
-    fields: (n) => ({ title: `pricing_steps_${n}_title`, description: `pricing_steps_${n}_description` }),
-  },
   'footer.services': { count: 4, fields: (n) => ({ text: `footer_service_${n}` }) },
 }
 
 /** Text that used to live outside the Translations document. */
-const legacyText = (key, oldSiteSettings) =>
-  key === 'footer.tagline' ? oldSiteSettings?.footerTagline : undefined
+const legacyText = (entryKey, oldSiteSettings) =>
+  entryKey === 'footer.tagline' ? oldSiteSettings?.footerTagline : undefined
 
 const localized = (type, ...sources) => {
   const pick = (locale) => sources.map((s) => s?.[locale]).find(filled) ?? ''
@@ -103,33 +196,12 @@ function buildList(entry, legacyDoc) {
   })
 }
 
-const uploadedAssets = new Map()
-
-/** Uploads a file from public/ once and returns an image value for it. */
-async function publicImage(src, alt) {
-  const file = join(process.cwd(), 'public', src)
-  if (!existsSync(file)) return undefined
-  if (!uploadedAssets.has(src)) {
-    if (DRY_RUN) uploadedAssets.set(src, 'dry-run-asset')
-    else {
-      const asset = await client.assets.upload('image', createReadStream(file), { filename: basename(file) })
-      uploadedAssets.set(src, asset._id)
-    }
-  }
-  return {
-    _type: 'image',
-    asset: { _type: 'reference', _ref: uploadedAssets.get(src) },
-    alt: { _type: 'localeString', ...alt },
-  }
-}
-
-async function syncPages(existingById, legacyDoc, oldSiteSettings) {
-  const tx = client.transaction()
+async function syncSharedText(tx, byId, legacyDoc, oldSiteSettings) {
   let filledCount = 0
   let keptCount = 0
 
   for (const group of pageGroups) {
-    const current = existingById[group.docType] ?? {}
+    const current = byId[group.docType] ?? {}
     const set = {}
 
     for (const section of group.sections) {
@@ -144,7 +216,7 @@ async function syncPages(existingById, legacyDoc, oldSiteSettings) {
         if (entry.kind === 'link') {
           if (current[field]?.kind) keptCount++
           else {
-            set[field] = { _type: 'link', ...entry.link }
+            set[field] = await prepare({ _type: 'link', ...entry.link })
             filledCount++
           }
           continue
@@ -155,7 +227,7 @@ async function syncPages(existingById, legacyDoc, oldSiteSettings) {
             keptCount++
             continue
           }
-          const image = await publicImage(entry.src, entry.alt)
+          const image = await prepare({ _type: 'image', src: entry.src, alt: { _type: 'localeString', ...entry.alt } })
           if (image) {
             set[field] = image
             filledCount++
@@ -185,6 +257,13 @@ async function syncPages(existingById, legacyDoc, oldSiteSettings) {
       }
     }
 
+    // The menu itself.
+    if (group.docType === 'menuAndFooter' && !Array.isArray(current.menuItems)) {
+      set.menuItems = await prepare(menuDefault.menuItems)
+      set.menuButton = await prepare(menuDefault.menuButton)
+      filledCount += 2
+    }
+
     tx.createIfNotExists({ _id: group.docType, _type: group.docType })
     if (Object.keys(set).length) tx.patch(group.docType, (p) => p.set(set))
     console.log(`  ${group.title.padEnd(32)} ${Object.keys(set).length} field(s) filled`)
@@ -196,26 +275,12 @@ async function syncPages(existingById, legacyDoc, oldSiteSettings) {
     console.log('  Site settings: removing old "title" and "footerTagline" fields (moved to Menu & footer)')
   }
 
-  return { tx, filledCount, keptCount }
+  return { filledCount, keptCount }
 }
 
-async function addOrderRanks(tx, type) {
-  const docs = await client.fetch(
-    `*[_type == $type && !(_id in path("drafts.**"))] | order(coalesce(order, 9999) asc, title asc, _createdAt asc){_id, orderRank, title, "name": coalesce(title, plan.nl)}`,
-    { type }
-  )
-  if (docs.every((d) => d.orderRank)) {
-    console.log(`  ${type}: already ordered`)
-    return
-  }
-  // Re-rank everything so the existing order is kept exactly.
-  let rank = LexoRank.min()
-  for (const doc of docs) {
-    rank = rank.genNext().genNext()
-    tx.patch(doc._id, (p) => p.set({ orderRank: rank.toString() }))
-    console.log(`  ${type}: ${doc.name ?? doc._id} → position ${docs.indexOf(doc) + 1}`)
-  }
-}
+// ---------------------------------------------------------------------------
+// Cases and pricing plans
+// ---------------------------------------------------------------------------
 
 /** Moves photos from the old fixed slots (main / sub / bottom) into "Photos". */
 async function migrateCaseGalleries(tx) {
@@ -224,20 +289,48 @@ async function migrateCaseGalleries(tx) {
   )
   for (const c of cases) {
     const legacy = [c.mainPhoto, ...(c.subPhotos ?? []), ...(c.bottomPhotos ?? [])].filter((img) => img?.asset)
-    const patch = { unset: ['mainPhoto', 'subPhotos', 'bottomPhotos'] }
-    if (!c.gallery?.length && legacy.length) {
-      patch.set = { gallery: legacy.map(({ _key, ...img }) => ({ ...img, _type: 'image', _key: _key ?? key() })) }
-    }
-    tx.patch(c._id, (p) => (patch.set ? p.set(patch.set) : p).unset(patch.unset))
-    console.log(`  ${c.title}: ${patch.set ? `${legacy.length} photo(s) moved to "Photos"` : 'old photo fields cleared'}`)
+    const gallery =
+      !c.gallery?.length && legacy.length
+        ? legacy.map(({ _key, ...img }) => ({ ...img, _type: 'image', _key: _key ?? key() }))
+        : undefined
+    tx.patch(c._id, (p) =>
+      (gallery ? p.set({ gallery }) : p).unset(['mainPhoto', 'subPhotos', 'bottomPhotos'])
+    )
+    console.log(`  ${c.title}: ${gallery ? `${legacy.length} photo(s) moved to "Photos"` : 'old photo fields cleared'}`)
   }
   if (!cases.length) console.log('  nothing to move')
 }
 
-async function run() {
-  console.log(`Syncing page content to ${projectId}/${dataset}${DRY_RUN ? ' (dry run — nothing is written)' : ''}\n`)
+async function addOrderRanks(tx, type) {
+  const docs = await client.fetch(
+    `*[_type == $type && !(_id in path("drafts.**"))] | order(coalesce(order, 9999) asc, title asc, _createdAt asc){_id, orderRank, "name": coalesce(title, plan.nl)}`,
+    { type }
+  )
+  if (docs.every((d) => d.orderRank)) {
+    console.log(`  ${type}: already ordered`)
+    return
+  }
+  // Re-rank everything so the existing order is kept exactly.
+  let rank = LexoRank.min()
+  docs.forEach((doc, index) => {
+    rank = rank.genNext().genNext()
+    const value = rank.toString()
+    tx.patch(doc._id, (p) => p.set({ orderRank: value }))
+    console.log(`  ${type}: ${doc.name ?? doc._id} → position ${index + 1}`)
+  })
+}
 
-  const ids = [...pageGroups.map((g) => g.docType), 'translations']
+// ---------------------------------------------------------------------------
+
+async function run() {
+  console.log(`Syncing content to ${projectId}/${dataset}${DRY_RUN ? ' (dry run — nothing is written)' : ''}\n`)
+
+  const ids = [
+    'homepage',
+    ...pageDefaults.map((p) => p.id),
+    ...pageGroups.map((g) => g.docType),
+    'translations',
+  ]
   const docs = await client.fetch(`*[_id in $ids]`, { ids })
   const byId = Object.fromEntries(docs.map((d) => [d._id, d]))
 
@@ -249,11 +342,15 @@ async function run() {
   }
 
   const legacyDoc = byId.translations
-  const oldSiteSettings = byId.siteSettings
-  console.log(legacyDoc ? 'Found the old Translations document — its text is carried over.\n' : '')
+  if (legacyDoc) console.log('Found the old Translations document — its shared text is carried over.\n')
+
+  const tx = client.transaction()
 
   console.log('Pages:')
-  const { tx, filledCount, keptCount } = await syncPages(byId, legacyDoc, oldSiteSettings)
+  await syncBuilderPages(tx, byId)
+
+  console.log('\nShared text:')
+  const { filledCount, keptCount } = await syncSharedText(tx, byId, legacyDoc, byId.siteSettings)
 
   console.log('\nCase photos:')
   await migrateCaseGalleries(tx)
@@ -267,7 +364,8 @@ async function run() {
     console.log('\nThe old Translations document will be deleted.')
   }
 
-  console.log(`\n${filledCount} field(s) filled, ${keptCount} already filled in and kept.`)
+  console.log(`\nShared text: ${filledCount} field(s) filled, ${keptCount} already filled in and kept.`)
+  console.log(`Images to upload: ${uploadedAssets.size}`)
 
   if (DRY_RUN) {
     console.log('Dry run: no changes written.')

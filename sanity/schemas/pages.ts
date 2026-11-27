@@ -141,15 +141,38 @@ const visibilityField = (docType: string, section: string) =>
 type ExtraFields = Record<string, FieldDefinition[]>
 
 const pageExtras: Record<string, ExtraFields> = {
-  homepage: {
-    cases: [
+  menuAndFooter: {
+    menu: [
       defineField({
-        name: 'selectedCases',
-        title: 'Which cases to show',
+        name: 'menuItems',
+        title: 'Menu links',
         description:
-          'Pick the cases for the homepage and drag them into order. Leave empty to show all cases.',
+          'The links in the menu and in the footer "Pages" column. Drag to change the order.',
         type: 'array',
-        of: [defineArrayMember({ type: 'reference', to: [{ type: 'case' }] })],
+        of: [
+          defineArrayMember({
+            type: 'object',
+            name: 'menuItem',
+            title: 'Menu link',
+            fields: [
+              defineField({ name: 'label', title: 'Text', type: 'localeString' }),
+              defineField({ name: 'link', title: 'Goes to', type: 'link' }),
+            ],
+            preview: {
+              select: { title: 'label.nl', page: 'link.page.slug.current', kind: 'link.kind' },
+              prepare: ({ title, page, kind }: { title?: string; page?: string; kind?: string }) => ({
+                title: title || '(no text yet)',
+                subtitle: kind === 'page' ? (page ? `/${page}` : 'Homepage') : kind,
+              }),
+            },
+          }),
+        ],
+      }),
+      defineField({
+        name: 'menuButton',
+        title: 'Red button at the end of the menu',
+        description: 'Leave the text empty to hide the button.',
+        type: 'button',
       }),
     ],
   },

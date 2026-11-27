@@ -4,13 +4,16 @@ import { getContactSettings } from "@/sanity/lib/queries";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { localizedPath, type Locale } from "@/lib/i18n/config";
 import { renderCopy } from "@/lib/i18n/copy";
+import type { NavLink } from "@/lib/links";
 
 type FooterProps = {
   locale: Locale;
+  /** Same links as the menu, already resolved for this language. */
+  pageLinks: NavLink[];
   className?: string;
 };
 
-export default async function Footer({ locale, className }: FooterProps) {
+export default async function Footer({ locale, pageLinks, className }: FooterProps) {
   const [contact, t] = await Promise.all([
     getContactSettings(locale),
     getDictionary(locale),
@@ -18,13 +21,6 @@ export default async function Footer({ locale, className }: FooterProps) {
 
   const href = (path: string) => localizedPath(path, locale);
 
-  const pageLinks = [
-    { label: t("nav.home"), href: href("/") },
-    { label: t("nav.about"), href: href("/about") },
-    { label: t("nav.cases"), href: href("/cases") },
-    { label: t("nav.processPricing"), href: href("/process-and-pricing") },
-    { label: t("nav.contact"), href: href("/contact") },
-  ];
 
   const brandLogo = t.image("footer.brandLogo");
   const bottomLogo = t.image("footer.bottomLogo");
@@ -103,7 +99,7 @@ export default async function Footer({ locale, className }: FooterProps) {
             </h4>
             <ul className="flex flex-col gap-2">
               {pageLinks.map((link) => (
-                <li key={link.href}>
+                <li key={`${link.href}-${link.label}`}>
                   <Link
                     href={link.href}
                     className="text-white/50 text-sm hover:text-white transition-colors duration-200"

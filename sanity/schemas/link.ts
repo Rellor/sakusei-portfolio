@@ -1,5 +1,4 @@
 import { defineField, defineType } from 'sanity'
-import { sitePages } from '../../lib/i18n/translations'
 
 /** Where a button goes, chosen from plain-language options. */
 export const linkSchema = defineType({
@@ -26,8 +25,10 @@ export const linkSchema = defineType({
     defineField({
       name: 'page',
       title: 'Page',
-      type: 'string',
-      options: { list: sitePages, layout: 'dropdown' },
+      description: 'Pick a page or a case. Start typing to search.',
+      type: 'reference',
+      to: [{ type: 'homepage' }, { type: 'page' }, { type: 'case' }],
+      options: { disableNew: true },
       hidden: ({ parent }) => parent?.kind !== 'page',
       validation: (Rule) =>
         Rule.custom((value, { parent }) =>

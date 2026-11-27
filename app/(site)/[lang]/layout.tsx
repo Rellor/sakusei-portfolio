@@ -10,7 +10,9 @@ import { locales, isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { siteUrl } from "@/lib/i18n/metadata";
 import { plainCopy } from "@/lib/i18n/copy";
-import { getShareImageUrl } from "@/sanity/lib/queries";
+import { getContactSettings, getShareImageUrl } from "@/sanity/lib/queries";
+import { getHomepage, getMenu } from "@/sanity/lib/pages";
+import { resolveLink, type NavLink } from "@/lib/links";
 
 const montserrat = Montserrat({
   weight: ["400", "500", "600", "700"],
@@ -37,9 +39,10 @@ export async function generateMetadata({
 }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const [t, shareImage] = await Promise.all([
+  const [t, shareImage, homepage] = await Promise.all([
     getDictionary(lang),
     getShareImageUrl(),
+    getHomepage(lang),
   ]);
   const siteTitle = plainCopy(t("site.title"));
 
@@ -49,7 +52,8 @@ export async function generateMetadata({
       default: siteTitle,
       template: `%s | ${plainCopy(t("site.titleSuffix"))}`,
     },
-    description: plainCopy(t("home.meta.description")),
+    // Pages without their own description use the homepage's.
+    description: homepage.seoDescription ? plainCopy(homepage.seoDescription) : undefined,
     openGraph: {
       siteName: plainCopy(t("site.titleSuffix")),
       title: siteTitle,
@@ -67,14 +71,20 @@ export default async function RootLayout({
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
 
-  const t = await getDictionary(lang);
+  const [t, menu, contact] = await Promise.all([
+    getDictionary(lang),
+    getMenu(lang),
+    getContactSettings(lang),
+  ]);
+
+  const toNavLink = (item: { label: string; link: Parameters<typeof resolveLink>[0] }): NavLink => ({
+    label: item.label,
+    href: resolveLink(item.link, lang, contact),
+  });
+  const menuLinks = menu.items.map(toNavLink);
+  const menuButton = menu.button ? toNavLink(menu.button) : undefined;
 
   const navLabels = {
-    home: t("nav.home"),
-    cases: t("nav.cases"),
-    processPricing: t("nav.processPricing"),
-    about: t("nav.about"),
-    contact: t("nav.contact"),
     openMenu: t("nav.openMenu"),
     closeMenu: t("nav.closeMenu"),
     languageLabel: t("nav.languageLabel"),
@@ -89,14 +99,14 @@ export default async function RootLayout({
     >
       <body className="min-h-full max-w-screen overflow-x-hidden flex flex-col bg-cream">
         <header>
-          <Navigation locale={lang} labels={navLabels} logo={logo} />
-          <MobileNavigation locale={lang} labels={navLabels} logo={logo} />
+          <Navigation locale={lang} labels={navLabels} logo={logo} links={menuLinks} button={menuButton} />
+          <MobileNavigation locale={lang} labels={navLabels} logo={logo} links={menuLinks} button={menuButton} />
         </header>
         <main>
           <div>{children}</div>
         </main>
         <footer>
-          <Footer locale={lang} />
+          <Footer locale={lang} pageLinks={menuButton ? [...menuLinks, menuButton] : menuLinks} />
         </footer>
       </body>
     </html>

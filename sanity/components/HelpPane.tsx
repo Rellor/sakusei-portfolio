@@ -7,8 +7,16 @@ import { Box, Card, Heading, Stack, Text } from '@sanity/ui'
 
 const TIPS: { title: string; body: string }[] = [
   {
-    title: 'Find the text you want to change',
-    body: 'Open "Pages" and pick the page. Every page is split into blocks in the same order as on the website — click a block to open it. The Preview tab shows the page next to the form.',
+    title: 'Change a page',
+    body: 'Open "Homepage" or "Pages" and pick a page. A page is a stack of blocks, in the same order as on the website — click a block to edit it. The Preview tab shows the page next to the form.',
+  },
+  {
+    title: 'Add, move or remove a block',
+    body: 'Click "Add item" under the blocks and pick a type (hero, text, cards, red banner …). Drag the handle (⋮⋮) to move a block. Use the ⋯ menu to duplicate or remove one, or switch on "Hide this section" to hide it without deleting it.',
+  },
+  {
+    title: 'Make a new page',
+    body: 'Go to "Pages" and click the pencil icon at the top. Give it a name, click "Generate" for its web address, add blocks and press Publish. To show it in the menu, add it under "Menu & footer" → Menu links.',
   },
   {
     title: 'Dutch and English',
@@ -27,16 +35,8 @@ const TIPS: { title: string; body: string }[] = [
     body: 'Put a word between [square brackets] to make it red, or between **double asterisks** to make it bold.',
   },
   {
-    title: 'Lists (steps, keywords, services …)',
-    body: 'Click "Add item" to add one, drag the handle (⋮⋮) on the left to change the order, and use the ⋯ menu to remove one.',
-  },
-  {
-    title: 'Hide a section',
-    body: 'Most blocks on a page have a "Show this section on the website" switch at the top. Switch it off to hide the block; its text is kept for later.',
-  },
-  {
     title: 'Where a button goes',
-    body: 'Under each button text you choose where it goes: a page on the site, the booking calendar, an email to you, or another website.',
+    body: 'Under each button you choose where it goes: a page or case on the site, the booking calendar, an email to you, or another website. Leave the button text empty to hide the button.',
   },
   {
     title: 'Cases and pricing plans',

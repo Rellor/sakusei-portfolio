@@ -55,14 +55,16 @@ export function SitePreview({ document, options }: PreviewProps) {
   const [reloadCount, setReloadCount] = useState(0)
   const [justPublished, setJustPublished] = useState(false)
 
-  const isCase = document.displayed?._type === 'case'
+  const type = document.displayed?._type
+  const ownSlug = document.displayed?.slug?.current
   const firstCaseSlug = useFirstCaseSlug(options?.path === 'firstCase')
 
-  const path = isCase
-    ? document.displayed?.slug?.current
-      ? `/cases/${document.displayed.slug.current}`
-      : null
-    : options?.path === 'firstCase'
+  const path =
+    type === 'case' || type === 'page'
+      ? ownSlug
+        ? `${type === 'case' ? '/cases' : ''}/${ownSlug}`
+        : null
+      : options?.path === 'firstCase'
       ? firstCaseSlug
         ? `/cases/${firstCaseSlug}`
         : '/cases'
@@ -136,8 +138,8 @@ export function SitePreview({ document, options }: PreviewProps) {
         ) : (
           <Box padding={4}>
             <Text muted>
-              This case has no web address yet. Fill in “Web address” (click Generate) and
-              publish to see a preview.
+              This has no web address yet. Fill in “Web address” (click Generate) and publish
+              to see a preview.
             </Text>
           </Box>
         )}

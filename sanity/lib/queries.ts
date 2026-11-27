@@ -1,6 +1,6 @@
 import { client } from './client'
 import { urlForImage, getHotspot } from './image'
-import { readLocalized } from './translations'
+import { readLocalized } from './pages'
 import { detailedCases } from '../../data/cases'
 import { defaultLocale, type Locale } from '../../lib/i18n/config'
 
@@ -80,25 +80,6 @@ export async function getAllCases(locale: Locale) {
     return sanityCases
   }
   return Object.values(detailedCases).map(normalizeStaticCase)
-}
-
-export async function getHomepageCases(locale: Locale) {
-  try {
-    const homepage = await client.fetch(
-      `*[_type == "homepage"][0] {
-        selectedCases[]-> { ${CASE_PROJECTION} }
-      }`,
-      { lang: locale }
-    )
-
-    if (homepage?.selectedCases && homepage.selectedCases.length > 0) {
-      return homepage.selectedCases.map((c: any) => transformSanityCase(c, locale))
-    }
-  } catch (error) {
-    console.warn('Error fetching selected cases from Sanity:', error)
-  }
-
-  return getAllCases(locale)
 }
 
 export async function getCaseBySlug(slug: string, locale: Locale) {
@@ -311,6 +292,7 @@ function transformSanityCase(c: any, locale: Locale) {
   const cardFocalPoint = getHotspot(c.cardImage) || gallery[0]?.focalPoint
 
   return {
+    id: c._id as string,
     button: {
       slug: c.slug,
       title: c.title,

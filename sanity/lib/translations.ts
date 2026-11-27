@@ -1,4 +1,5 @@
 import { client } from './client'
+import { readLocalized, resolvePageRefs, toLinkValue } from './pages'
 import { urlForImage, getHotspot } from './image'
 import {
   pageGroups,
@@ -9,9 +10,9 @@ import {
   hideableSections,
   fieldNameForKey,
   visibilityFieldName,
-  type LinkValue,
 } from '../../lib/i18n/translations'
-import { defaultLocale, type Locale } from '../../lib/i18n/config'
+import type { Locale } from '../../lib/i18n/config'
+import type { LinkValue } from '../../lib/i18n/translations'
 
 export type ResolvedListItem = Record<string, string>
 export type ResolvedImage = { src: string; alt: string; focalPoint?: { x: number; y: number } }
@@ -26,34 +27,6 @@ export type PageContentOverrides = {
 }
 
 const PAGE_DOC_IDS = pageGroups.map((g) => g.docType)
-
-export const readLocalized = (value: unknown, locale: Locale): string => {
-  if (typeof value === 'string') return value
-  if (!value || typeof value !== 'object') return ''
-  const v = value as Record<string, unknown>
-  const preferred = typeof v[locale] === 'string' ? (v[locale] as string).trim() : ''
-  if (preferred) return v[locale] as string
-  return typeof v[defaultLocale] === 'string' ? (v[defaultLocale] as string) : ''
-}
-
-/** Validates a stored link; anything incomplete falls back to the code default. */
-export function readLink(value: unknown): LinkValue | undefined {
-  if (!value || typeof value !== 'object') return undefined
-  const v = value as Record<string, unknown>
-  switch (v.kind) {
-    case 'page':
-      return typeof v.page === 'string' && v.page ? { kind: 'page', page: v.page } : undefined
-    case 'booking':
-    case 'email':
-      return { kind: v.kind }
-    case 'url':
-      return typeof v.url === 'string' && /^https?:\/\//i.test(v.url)
-        ? { kind: 'url', url: v.url }
-        : undefined
-    default:
-      return undefined
-  }
-}
 
 /** An uploaded image with its alt text, or undefined when nothing is uploaded. */
 export function readImage(value: unknown, locale: Locale): ResolvedImage | undefined {
@@ -82,9 +55,9 @@ export async function getSanityTranslations(locale: Locale): Promise<PageContent
   const result = emptyOverrides()
 
   try {
-    const docs: Record<string, unknown>[] = await client.fetch(`*[_id in $ids]`, {
-      ids: PAGE_DOC_IDS,
-    })
+    const docs: Record<string, unknown>[] = await resolvePageRefs(
+      await client.fetch(`*[_id in $ids]`, { ids: PAGE_DOC_IDS })
+    )
     if (!docs?.length) return result
 
     for (const { docType, section } of hideableSections) {
@@ -103,7 +76,7 @@ export async function getSanityTranslations(locale: Locale): Promise<PageContent
     }
 
     for (const key of Object.keys(linkEntries)) {
-      const link = readLink(fields[fieldNameForKey(key, 'link')])
+      const link = toLinkValue(fields[fieldNameForKey(key, 'link')])
       if (link) result.links[key] = link
     }
 

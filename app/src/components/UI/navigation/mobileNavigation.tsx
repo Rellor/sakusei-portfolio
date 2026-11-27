@@ -7,18 +7,23 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import LanguageSwitcher from "../languageSwitcher";
 import { localizedPath, stripLocale, type Locale } from "@/lib/i18n/config";
+import type { NavLink } from "@/lib/links";
 import type { NavLabels, NavLogo } from "./Navigation";
 
 type MobileNavigationProps = {
   locale: Locale;
   labels: NavLabels;
   logo: NavLogo;
+  links: NavLink[];
+  button?: NavLink;
 };
 
 export default function MobileNavigation({
   locale,
   labels,
   logo,
+  links,
+  button,
 }: MobileNavigationProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -37,17 +42,12 @@ export default function MobileNavigation({
     setIsOpen(false);
   }, [pathname]);
 
-  const navLinks = [
-    { path: "/", label: labels.home },
-    { path: "/cases", label: labels.cases },
-    { path: "/process-and-pricing", label: labels.processPricing },
-    { path: "/about", label: labels.about },
-    { path: "/contact", label: labels.contact },
-  ];
+  const navLinks = button ? [...links, button] : links;
 
   // Compare against the locale-stripped path so the active state works the
   // same on the rewritten default locale and on prefixed ones.
   const currentPath = stripLocale(pathname);
+  const isCurrent = (href: string) => href.startsWith("/") && stripLocale(href) === currentPath;
 
   return (
     <nav
@@ -88,22 +88,22 @@ export default function MobileNavigation({
 
       <div
         className={`overflow-hidden transition-all duration-300 ${
-          isOpen ? "mt-5 max-h-80 opacity-100" : "max-h-0 opacity-0"
+          isOpen ? "mt-5 max-h-[80vh] opacity-100" : "max-h-0 opacity-0"
         }`}
       >
         <ul className="flex flex-col gap-1 pb-2">
           {navLinks.map((link, index) => (
             <li
-              key={link.path}
+              key={`${link.href}-${link.label}`}
               className={`transition-all duration-300 ${
                 isOpen ? "translate-y-0 opacity-100" : "translate-y-2 opacity-0"
               }`}
               style={{ transitionDelay: isOpen ? `${index * 45}ms` : "0ms" }}
             >
               <Link
-                href={localizedPath(link.path, locale)}
+                href={link.href}
                 className={`block py-3 text-[12px] font-semibold tracking-[2.5px] uppercase transition-colors duration-300 ${
-                  currentPath === link.path
+                  isCurrent(link.href)
                     ? "text-white"
                     : "text-white/70 hover:text-white"
                 }`}
