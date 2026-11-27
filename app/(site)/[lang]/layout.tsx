@@ -9,6 +9,8 @@ import Footer from "@/app/src/components/UI/footer";
 import { locales, isLocale } from "@/lib/i18n/config";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { siteUrl } from "@/lib/i18n/metadata";
+import { plainCopy } from "@/lib/i18n/copy";
+import { getShareImageUrl } from "@/sanity/lib/queries";
 
 const montserrat = Montserrat({
   weight: ["400", "500", "600", "700"],
@@ -35,15 +37,26 @@ export async function generateMetadata({
 }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const t = await getDictionary(lang);
+  const [t, shareImage] = await Promise.all([
+    getDictionary(lang),
+    getShareImageUrl(),
+  ]);
+  const siteTitle = plainCopy(t("site.title"));
 
   return {
     metadataBase: new URL(siteUrl),
     title: {
-      default: "Sakusei Studio — Videoproductie & Marketing Purmerend",
+      default: siteTitle,
       template: "%s | Sakusei Studio",
     },
-    description: t("home.meta.description"),
+    description: plainCopy(t("home.meta.description")),
+    openGraph: {
+      siteName: "Sakusei Studio",
+      title: siteTitle,
+      locale: lang === "nl" ? "nl_NL" : "en_GB",
+      type: "website",
+      ...(shareImage ? { images: [{ url: shareImage, width: 1200, height: 630 }] } : {}),
+    },
   };
 }
 

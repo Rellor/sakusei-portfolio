@@ -1,74 +1,117 @@
 import { defineField, defineType } from 'sanity'
+import { orderRankField, orderRankOrdering } from '@sanity/orderable-document-list'
+
+const TEXT_HELP =
+  'Press Enter twice to start a new paragraph. Start a line with "- " to make it a bullet point.'
 
 export const caseSchema = defineType({
   name: 'case',
-  title: 'Cases',
+  title: 'Case',
   type: 'document',
   groups: [
-    { name: 'content', title: 'Content', default: true },
-    { name: 'media', title: 'Media' },
-    { name: 'details', title: 'Project details' },
+    { name: 'content', title: 'Story', default: true },
+    { name: 'media', title: 'Photos & video' },
+    { name: 'details', title: 'Facts & results' },
   ],
   fields: [
     defineField({
       name: 'title',
-      title: 'Title',
+      title: 'Project name',
       type: 'string',
       group: 'content',
-      description: 'Project or brand name. Not translated.',
-      validation: (Rule) => Rule.required(),
+      description: 'Shown on the case card and at the top of the case page. Same in both languages.',
+      validation: (Rule) => Rule.required().error('Give the case a name.'),
     }),
     defineField({
       name: 'slug',
-      title: 'Slug',
+      title: 'Web address',
       type: 'slug',
       group: 'content',
-      description: 'Shared by both languages, e.g. /cases/linden-it and /en/cases/linden-it.',
+      description:
+        'The last part of the link, e.g. "linden-it" gives sakusei-studio.com/cases/linden-it. Click "Generate" to create it from the name. Changing it later breaks links that were already shared.',
       options: {
         source: 'title',
         maxLength: 96,
       },
-      validation: (Rule) => Rule.required(),
-    }),
-    defineField({
-      name: 'category',
-      title: 'Category / Project Type',
-      type: 'localeString',
-      group: 'content',
-      description: 'e.g. Instagram reels, Ads, Brand Film',
+      validation: (Rule) => Rule.required().error('Click "Generate" to create a web address.'),
     }),
     defineField({
       name: 'clientName',
-      title: 'Client Name',
+      title: 'Client name',
       type: 'string',
       group: 'content',
-      description: 'Not translated.',
+      description: 'The big heading on the case page. Leave empty to use the project name.',
     }),
     defineField({
-      name: 'briefTitle',
-      title: 'Brief Section Title',
+      name: 'category',
+      title: 'Type of project',
       type: 'localeString',
       group: 'content',
+      description: 'Small red label on the case card, e.g. Instagram reels, Ads, Brand film.',
     }),
     defineField({
       name: 'briefDescription',
-      title: 'Brief Description',
+      title: 'The brief — what the client wanted',
       type: 'localeText',
       group: 'content',
-      description: 'Use ## to separate paragraphs or -- for bullet points.',
-    }),
-    defineField({
-      name: 'whatWeDidTitle',
-      title: 'What We Did Section Title',
-      type: 'localeString',
-      group: 'content',
+      description: `Also shown at the top of the case page and in Google. ${TEXT_HELP}`,
     }),
     defineField({
       name: 'whatWeDidDescription',
-      title: 'What We Did Description',
+      title: 'What we did',
       type: 'localeText',
       group: 'content',
-      description: 'Use ## to separate paragraphs or -- for bullet points.',
+      description: TEXT_HELP,
+    }),
+    // Kept for existing content; the section headings come from
+    // "Case page (shared text)" and these are not shown on the site.
+    defineField({ name: 'briefTitle', type: 'localeString', hidden: true }),
+    defineField({ name: 'whatWeDidTitle', type: 'localeString', hidden: true }),
+
+    defineField({
+      name: 'cardImage',
+      title: 'Card photo',
+      type: 'image',
+      group: 'media',
+      description:
+        'The photo on the case card in the overview. Leave empty to use the main photo. Click the crop icon to choose which part must always stay visible.',
+      options: { hotspot: true },
+    }),
+    defineField({
+      name: 'mainPhoto',
+      title: 'Photo 1',
+      type: 'image',
+      group: 'media',
+      description: 'First photo of the 6-photo grid on the case page.',
+      options: { hotspot: true },
+    }),
+    defineField({
+      name: 'subPhotos',
+      title: 'Photos 2 and 3',
+      type: 'array',
+      group: 'media',
+      description: 'Up to 2 photos, shown next to photo 1.',
+      of: [{ type: 'image', options: { hotspot: true } }],
+      options: { layout: 'grid' },
+      validation: (Rule) => Rule.max(2).error('Only 2 photos fit here — move the rest to "Photos 4 to 6".'),
+    }),
+    defineField({
+      name: 'bottomPhotos',
+      title: 'Photos 4 to 6',
+      type: 'array',
+      group: 'media',
+      description: 'Up to 3 photos, shown as the second row.',
+      of: [{ type: 'image', options: { hotspot: true } }],
+      options: { layout: 'grid' },
+      validation: (Rule) => Rule.max(3).error('Only 3 photos fit in this row.'),
+    }),
+    defineField({
+      name: 'videoUrl',
+      title: 'Video link',
+      type: 'url',
+      group: 'media',
+      description:
+        'Paste the normal link of a YouTube or Vimeo video (e.g. https://www.youtube.com/watch?v=…), or a direct link to an .mp4 file.',
     }),
 
     defineField({
@@ -76,105 +119,72 @@ export const caseSchema = defineType({
       title: 'Year',
       type: 'number',
       group: 'details',
+      validation: (Rule) => Rule.integer().min(2000).max(2100),
     }),
     defineField({
       name: 'duration',
       title: 'Duration',
       type: 'localeString',
       group: 'details',
+      description: 'e.g. 3 weeks',
     }),
     defineField({
       name: 'platforms',
       title: 'Platforms',
       type: 'array',
       group: 'details',
-      description: 'Platform names are shown as-is in both languages.',
+      description: 'e.g. Instagram, LinkedIn. Type one and press Enter. Same in both languages.',
       of: [{ type: 'string' }],
+      options: { layout: 'tags' },
     }),
     defineField({
       name: 'process',
-      title: 'Process Steps',
+      title: 'Process steps',
       type: 'array',
       group: 'details',
+      description: 'Numbered automatically. Drag to change the order.',
       of: [
         {
           type: 'object',
+          title: 'Step',
           fields: [
-            { name: 'title', title: 'Step Title', type: 'localeString' },
-            { name: 'description', title: 'Step Description', type: 'localeText' },
+            { name: 'title', title: 'Title', type: 'localeString' },
+            { name: 'description', title: 'Text', type: 'localeText' },
           ],
-          preview: { select: { title: 'title.nl' } },
+          preview: { select: { title: 'title.nl', subtitle: 'description.nl' } },
         },
       ],
     }),
     defineField({
       name: 'effect',
-      title: 'Effect / Results',
+      title: 'Results',
       type: 'array',
       group: 'details',
+      description: 'e.g. "+250%" with "Reach on Instagram". Three fit on one row.',
       of: [
         {
           type: 'object',
+          title: 'Result',
           fields: [
-            { name: 'title', title: 'Title', type: 'localeString' },
-            { name: 'data', title: 'Value / Data', type: 'localeString' },
+            { name: 'data', title: 'Big figure', type: 'localeString' },
+            { name: 'title', title: 'What it means', type: 'localeString' },
           ],
-          preview: { select: { title: 'title.nl', subtitle: 'data.nl' } },
+          preview: { select: { title: 'data.nl', subtitle: 'title.nl' } },
         },
       ],
     }),
 
-    defineField({
-      name: 'cardImage',
-      title: 'Card Image (Overview Grid)',
-      type: 'image',
-      group: 'media',
-      options: { hotspot: true },
-    }),
-    defineField({
-      name: 'mainPhoto',
-      title: 'Main Photo',
-      type: 'image',
-      group: 'media',
-      options: { hotspot: true },
-    }),
-    defineField({
-      name: 'subPhotos',
-      title: 'Sub Photos (Below Brief)',
-      type: 'array',
-      group: 'media',
-      of: [{ type: 'image', options: { hotspot: true } }],
-    }),
-    defineField({
-      name: 'bottomPhotos',
-      title: 'Bottom Photos',
-      type: 'array',
-      group: 'media',
-      of: [{ type: 'image', options: { hotspot: true } }],
-    }),
-    defineField({
-      name: 'videoUrl',
-      title: 'Video URL (Embed URL or MP4 link)',
-      type: 'url',
-      group: 'media',
-    }),
-
-    defineField({
-      name: 'order',
-      title: 'Display Order',
-      type: 'number',
-      group: 'details',
-      description: 'Lower numbers display first (e.g., 1, 2, 3...)',
-    }),
+    orderRankField({ type: 'case' }),
+    // Legacy number ordering, replaced by drag-and-drop (orderRank).
+    defineField({ name: 'order', type: 'number', hidden: true }),
   ],
-  orderings: [
-    {
-      title: 'Display Order',
-      name: 'orderAsc',
-      by: [{ field: 'order', direction: 'asc' }],
-    },
-  ],
+  orderings: [orderRankOrdering],
   preview: {
-    select: { title: 'title', subtitle: 'category.nl', media: 'cardImage' },
+    select: { title: 'title', subtitle: 'category.nl', media: 'cardImage', fallbackMedia: 'mainPhoto' },
+    prepare: ({ title, subtitle, media, fallbackMedia }) => ({
+      title,
+      subtitle,
+      media: media ?? fallbackMedia,
+    }),
   },
 })

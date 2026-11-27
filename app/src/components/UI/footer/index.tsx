@@ -1,8 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
-import { getSiteSettings, getContactSettings } from "@/sanity/lib/queries";
+import { getContactSettings } from "@/sanity/lib/queries";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { localizedPath, type Locale } from "@/lib/i18n/config";
+import { renderCopy } from "@/lib/i18n/copy";
 
 type FooterProps = {
   locale: Locale;
@@ -10,8 +11,7 @@ type FooterProps = {
 };
 
 export default async function Footer({ locale, className }: FooterProps) {
-  const [settings, contact, t] = await Promise.all([
-    getSiteSettings(locale),
+  const [contact, t] = await Promise.all([
     getContactSettings(locale),
     getDictionary(locale),
   ]);
@@ -26,12 +26,7 @@ export default async function Footer({ locale, className }: FooterProps) {
     { label: t("nav.contact"), href: href("/contact") },
   ];
 
-  const serviceLinks = [
-    t("footer.service.1"),
-    t("footer.service.2"),
-    t("footer.service.3"),
-    t("footer.service.4"),
-  ];
+  const serviceLinks = t.list("footer.services").map((item) => item.text);
 
   const contactLinks = [
     { label: contact.email, href: `mailto:${contact.email}` },
@@ -82,7 +77,7 @@ export default async function Footer({ locale, className }: FooterProps) {
               sakusei
             </Link>
             <p className="text-white/50 text-sm leading-relaxed">
-              {settings.footerTagline}
+              {renderCopy(t("footer.tagline"))}
             </p>
           </div>
 
@@ -111,17 +106,11 @@ export default async function Footer({ locale, className }: FooterProps) {
               {t("footer.services")}
             </h4>
             <ul className="flex flex-col gap-2">
-              {serviceLinks.length > 0 ? (
-                serviceLinks.map((label) => (
-                  <li key={label} className="text-white/50 text-sm">
-                    {label}
-                  </li>
-                ))
-              ) : (
-                <li className="text-white/20 text-sm">
-                  {t("footer.comingSoon")}
+              {serviceLinks.map((label, index) => (
+                <li key={index} className="text-white/50 text-sm">
+                  {label}
                 </li>
-              )}
+              ))}
             </ul>
           </div>
 

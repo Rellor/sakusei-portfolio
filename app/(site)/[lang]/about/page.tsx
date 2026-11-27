@@ -6,7 +6,7 @@ import Section from "@/app/src/components/UI/section";
 import ItemGrid from "@/app/src/components/UI/itemGrid";
 import Header from "@/app/src/components/UI/header";
 import StepItem from "@/app/src/components/UI/stepItem";
-import { Check, Handshake, Lightbulb, SwitchCamera } from "lucide-react";
+import Icon from "@/app/src/components/UI/icon";
 import { getContactSettings } from "@/sanity/lib/queries";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { isLocale } from "@/lib/i18n/config";
@@ -33,12 +33,22 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
   const t = await getDictionary(lang);
   const contact = await getContactSettings(lang);
 
-  const valueIcons = [
-    <Handshake key="1" className="stroke-white" />,
-    <Lightbulb key="2" className="stroke-white" />,
-    <SwitchCamera key="3" className="stroke-white" />,
-    <Check key="4" className="stroke-white" />,
-  ];
+  const values = t.list("about.values");
+  const lensTags = t.list("about.lens.tags").map((item) => item.text);
+  const ensoTags = t.list("about.enso.tags").map((item) => item.text);
+
+  // Keywords are shown in one line, separated by dots.
+  const tagList = (tags: string[]) =>
+    tags.flatMap((tag, index) => [
+      ...(index > 0
+        ? [
+            <li key={`dot-${index}`} className="mx-1" aria-hidden="true">
+              &bull;
+            </li>,
+          ]
+        : []),
+      <li key={index}>{tag}</li>,
+    ]);
 
   return (
     <div>
@@ -55,7 +65,7 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
               {renderCopy(t("about.hero.title"))}
             </h1>
             <p className="text-white/55 max-w-xl">
-              {t("about.hero.description")}
+              {renderCopy(t("about.hero.description"))}
             </p>
           </div>
         </div>
@@ -72,13 +82,13 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
             noLine={true}
           />
           <ItemGrid cols={2}>
-            {[1, 2, 3, 4].map((n) => (
+            {values.map((value, index) => (
               <StepItem
-                key={n}
-                icon={valueIcons[n - 1]}
+                key={index}
+                icon={<Icon name={value.icon} className="stroke-white" />}
                 amount={null}
-                title={t(`about.values.${n}.title`)}
-                description={t(`about.values.${n}.description`)}
+                title={value.title}
+                description={value.description}
               />
             ))}
           </ItemGrid>
@@ -99,8 +109,8 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
             />
             <div className="flex gap-12 justify-between text-white/55">
               <div className="flex flex-col gap-6 max-w-lg">
-                <p>{t("about.enso.paragraph1")}</p>
-                <p>{t("about.enso.paragraph2")}</p>
+                <p>{renderCopy(t("about.enso.paragraph1"))}</p>
+                <p>{renderCopy(t("about.enso.paragraph2"))}</p>
               </div>
             </div>
           </div>
@@ -114,12 +124,8 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
                 className="pb-4"
               />
               <h4 className="text-white">{t("about.lens.title")}</h4>
-              <ul className="flex gap-1 text-white/65">
-                <li>{t("about.lens.tag1")}</li>
-                <li className="mx-1">&bull;</li>
-                <li>{t("about.lens.tag2")}</li>
-                <li className="mx-1">&bull;</li>
-                <li>{t("about.lens.tag3")}</li>
+              <ul className="flex flex-wrap justify-center gap-1 text-white/65">
+                {tagList(lensTags)}
               </ul>
             </div>
             <div className="bg-red flex flex-col md:p-16 p-8 items-center">
@@ -131,12 +137,8 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
                 className="pb-4"
               />
               <h4 className="text-white">{t("about.enso.cardTitle")}</h4>
-              <ul className="flex gap-1 text-white/65">
-                <li>{t("about.enso.tag1")}</li>
-                <li className="mx-1">&bull;</li>
-                <li>{t("about.enso.tag2")}</li>
-                <li className="mx-1">&bull;</li>
-                <li>{t("about.enso.tag3")}</li>
+              <ul className="flex flex-wrap justify-center gap-1 text-white/65">
+                {tagList(ensoTags)}
               </ul>
             </div>
           </ItemGrid>
@@ -147,7 +149,7 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
           fullWidth={false}
         >
           <h2>{t("about.cta.title")}</h2>
-          <p>{t("about.cta.description")}</p>
+          <p>{renderCopy(t("about.cta.description"))}</p>
           <Button
             text={t("about.cta.button")}
             type="button"

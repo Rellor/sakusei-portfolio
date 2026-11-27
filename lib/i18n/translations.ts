@@ -1,542 +1,880 @@
 /**
- * The single source of truth for every piece of UI copy on the site.
+ * Every piece of page text on the site, organised the way an editor sees it in
+ * Sanity: one document per page, split into sections in the order they appear
+ * on screen.
  *
- * These values are the DEFAULTS. Sanity's "Translations" document overrides any
- * row it has a value for, so the site still renders correctly with an empty or
- * unreachable CMS. To add new copy: add an entry here, then re-run
- * `node scripts/seed-translations.mjs` so it appears in the studio.
+ * These values are the DEFAULTS. Whatever is filled in in Sanity wins, so the
+ * site still renders correctly with an empty or unreachable CMS. To add new
+ * text: add an entry here, use it in the page, then run
+ * `node --env-file=.env.local scripts/sync-page-content.mjs` so it shows up
+ * (pre-filled) in the studio.
  *
- * Formatting available inside any value:
- *   [text]  -> rendered in the brand red
+ * Formatting available inside any text:
+ *   [text]   -> rendered in the brand red
  *   **text** -> rendered bold
- *   {name}  -> replaced with a value passed at render time
+ *   {name}   -> replaced with a value passed at render time
  */
 
-export type TranslationEntry = {
+import type { IconName } from '../icons'
+
+export type LocalizedValue = { nl: string; en: string }
+
+export type TextEntry = {
+  kind?: 'text'
   key: string
   /** Human readable label shown to the editor in Sanity. */
   label: string
+  /** Extra hint shown under the label in Sanity. */
+  help?: string
   nl: string
   en: string
   /** Renders as a multi-line textarea in the studio. */
   multiline?: boolean
 }
 
-export type TranslationGroup = {
+export type ListField = {
   name: string
-  title: string
-  entries: TranslationEntry[]
+  label: string
+  /** `icon` renders as a dropdown of icons instead of a text input. */
+  type?: 'text' | 'longText' | 'icon'
 }
 
-export const translationGroups: TranslationGroup[] = [
+export type ListItem = Record<string, LocalizedValue | IconName>
+
+/** A list the editor can add to, remove from and drag to reorder. */
+export type ListEntry = {
+  kind: 'list'
+  key: string
+  label: string
+  help?: string
+  /** What one item is called, e.g. "Step". Used for "Add step"-style labels. */
+  itemLabel: string
+  fields: ListField[]
+  items: ListItem[]
+}
+
+export type Entry = TextEntry | ListEntry
+
+export type PageSection = {
+  name: string
+  title: string
+  help?: string
+  entries: Entry[]
+}
+
+export type PageGroup = {
+  /** Sanity document type and id of the singleton holding this text. */
+  docType: string
+  title: string
+  help?: string
+  /** Page shown in the studio preview. `null` = no preview. */
+  previewPath: string | null
+  sections: PageSection[]
+}
+
+const isList = (entry: Entry): entry is ListEntry => entry.kind === 'list'
+
+const meta = (prefix: string, nl: LocalizedValue, description: LocalizedValue): PageSection => ({
+  name: 'seo',
+  title: 'Google & sharing',
+  help: 'How this page shows up in Google and when the link is shared. Not visible on the page itself.',
+  entries: [
+    { key: `${prefix}.meta.title`, label: 'Browser tab title', ...nl },
+    {
+      key: `${prefix}.meta.description`,
+      label: 'Google description',
+      help: 'One or two sentences, about 150 characters.',
+      multiline: true,
+      ...description,
+    },
+  ],
+})
+
+const closingBanner = (
+  prefix: string,
+  title: LocalizedValue,
+  description: LocalizedValue,
+  button: LocalizedValue
+): PageSection => ({
+  name: 'cta',
+  title: 'Red banner at the bottom',
+  help: 'The red block at the end of the page. The button opens the booking calendar (set under Settings → Contact details).',
+  entries: [
+    { key: `${prefix}.cta.title`, label: 'Heading', ...title },
+    { key: `${prefix}.cta.description`, label: 'Text', multiline: true, ...description },
+    { key: `${prefix}.cta.button`, label: 'Button text', ...button },
+  ],
+})
+
+const words = (pairs: [string, string][]): ListItem[] =>
+  pairs.map(([nl, en]) => ({ text: { nl, en } }))
+
+export const pageGroups: PageGroup[] = [
   {
-    name: 'navigation',
-    title: 'Navigation',
-    entries: [
-      { key: 'nav.home', label: 'Home link', nl: 'Home', en: 'Home' },
-      { key: 'nav.cases', label: 'Cases link', nl: 'Cases', en: 'Cases' },
-      {
-        key: 'nav.processPricing',
-        label: 'Process & pricing link',
-        nl: 'Proces & prijzen',
-        en: 'Process & pricing',
-      },
-      { key: 'nav.about', label: 'About link', nl: 'Over ons', en: 'About us' },
-      { key: 'nav.contact', label: 'Contact button', nl: 'Contact', en: 'Contact' },
-      { key: 'nav.openMenu', label: 'Open menu (accessibility)', nl: 'Open menu', en: 'Open menu' },
-      {
-        key: 'nav.closeMenu',
-        label: 'Close menu (accessibility)',
-        nl: 'Sluit menu',
-        en: 'Close menu',
-      },
-      {
-        key: 'nav.languageLabel',
-        label: 'Language switcher (accessibility)',
-        nl: 'Taal wijzigen',
-        en: 'Change language',
-      },
-    ],
-  },
-  {
-    name: 'home',
+    docType: 'homepage',
     title: 'Homepage',
-    entries: [
+    previewPath: '/',
+    sections: [
       {
-        key: 'home.meta.title',
-        label: 'Browser tab title',
-        nl: 'Home',
-        en: 'Home',
+        name: 'hero',
+        title: 'Top of the page',
+        help: 'The large black block visitors see first.',
+        entries: [
+          {
+            key: 'home.hero.title',
+            label: 'Big heading',
+            help: 'Put a word between [square brackets] to make it red.',
+            multiline: true,
+            nl: 'Wanneer passie strategie ontmoet valt [niemand] meer onopgemerkt.',
+            en: 'When passion meets strategy, [no one] goes unnoticed.',
+          },
+          {
+            key: 'home.hero.description',
+            label: 'Text under the heading',
+            multiline: true,
+            nl: 'Sakusei vertaalt de identiteit en het verhaal van uw bedrijf naar cinematische videocontent die raakt, blijft hangen en vertrouwen opbouwt.',
+            en: 'Sakusei turns your company identity and story into cinematic video content that resonates, sticks and builds trust.',
+          },
+          { key: 'home.hero.ctaPrimary', label: 'Red button (goes to contact page)', nl: 'Plan een gesprek', en: 'Book a call' },
+          { key: 'home.hero.ctaSecondary', label: 'Text link (goes to cases)', nl: 'Bekijk cases', en: 'View cases' },
+        ],
       },
       {
-        key: 'home.meta.description',
-        label: 'Search engine description',
-        multiline: true,
-        nl: 'Sakusei vertaalt de identiteit en het verhaal van uw bedrijf naar cinematische videocontent die raakt, blijft hangen en vertrouwen opbouwt.',
-        en: 'Sakusei turns your company identity and story into cinematic video content that resonates, sticks and builds trust.',
+        name: 'marquee',
+        title: 'Scrolling red banner',
+        help: 'The words that slide past under the top block.',
+        entries: [
+          {
+            kind: 'list',
+            key: 'home.marquee',
+            label: 'Words',
+            itemLabel: 'Word',
+            fields: [{ name: 'text', label: 'Word' }],
+            items: words([
+              ['Videoproductie', 'Video production'],
+              ['Brand Films', 'Brand films'],
+              ['Marketing Strategie', 'Marketing strategy'],
+              ['Cinematisch', 'Cinematic'],
+              ['Storytelling', 'Storytelling'],
+              ['Social Content', 'Social content'],
+              ['Vakmanschap', 'Craftsmanship'],
+            ]),
+          },
+        ],
       },
       {
-        key: 'home.hero.title',
-        label: 'Hero heading',
-        multiline: true,
-        nl: 'Wanneer passie strategie ontmoet valt [niemand] meer onopgemerkt.',
-        en: 'When passion meets strategy, [no one] goes unnoticed.',
+        name: 'about',
+        title: 'About Sakusei',
+        entries: [
+          { key: 'home.about.subtitle', label: 'Small red label', nl: 'Over Sakusei', en: 'About Sakusei' },
+          {
+            key: 'home.about.title',
+            label: 'Heading',
+            nl: 'Moderne visuals. Japanse precisie.',
+            en: 'Modern visuals. Japanese precision.',
+          },
+          {
+            key: 'home.about.paragraph1',
+            label: 'Paragraph 1',
+            help: 'Put words between **double asterisks** to make them bold.',
+            multiline: true,
+            nl: 'Wij zijn Sakusei, een videoproductiebedrijf gebaseerd in Purmerend, **gedreven** door vakmanschap en het streven naar de pure creatieve energie van het hier-en-nu.',
+            en: 'We are Sakusei, a video production company based in Purmerend, **driven** by craftsmanship and the pursuit of the pure creative energy of the here and now.',
+          },
+          {
+            key: 'home.about.paragraph2',
+            label: 'Paragraph 2',
+            multiline: true,
+            nl: 'Van concept tot montage regelen wij alles. U hoeft zich geen zorgen te maken over script of techniek. Wij zorgen voor het topresultaat.',
+            en: 'From concept to edit, we handle everything. No need to worry about scripts or technical details. We deliver the result.',
+          },
+          {
+            kind: 'list',
+            key: 'home.stats',
+            label: 'Key figures',
+            help: 'The big numbers next to the text. Four fit best.',
+            itemLabel: 'Figure',
+            fields: [
+              { name: 'value', label: 'Big figure (e.g. 4K)' },
+              { name: 'description', label: 'Caption' },
+            ],
+            items: [
+              { value: { nl: '100%', en: '100%' }, description: { nl: 'Van A tot Z geregeld', en: 'Handled from A to Z' } },
+              { value: { nl: '∞', en: '∞' }, description: { nl: 'Enso — oneindige creativiteit', en: 'Enso — infinite creativity' } },
+              { value: { nl: '4K', en: '4K' }, description: { nl: 'Cinematische kwaliteit', en: 'Cinematic quality' } },
+              { value: { nl: '↑3×', en: '↑3×' }, description: { nl: 'Gemiddelde conversie groei', en: 'Average conversion growth' } },
+            ],
+          },
+          { key: 'home.about.cta', label: 'Button text (goes to about page)', nl: 'Leer ons kennen', en: 'Get to know us' },
+        ],
       },
       {
-        key: 'home.hero.description',
-        label: 'Hero paragraph',
-        multiline: true,
-        nl: 'Sakusei vertaalt de identiteit en het verhaal van uw bedrijf naar cinematische videocontent die raakt, blijft hangen en vertrouwen opbouwt.',
-        en: 'Sakusei turns your company identity and story into cinematic video content that resonates, sticks and builds trust.',
-      },
-      { key: 'home.hero.ctaPrimary', label: 'Hero main button', nl: 'Plan een gesprek', en: 'Book a call' },
-      { key: 'home.hero.ctaSecondary', label: 'Hero second button', nl: 'Bekijk cases', en: 'View cases' },
-
-      { key: 'home.marquee.1', label: 'Scrolling banner word 1', nl: 'Videoproductie', en: 'Video production' },
-      { key: 'home.marquee.2', label: 'Scrolling banner word 2', nl: 'Brand Films', en: 'Brand films' },
-      { key: 'home.marquee.3', label: 'Scrolling banner word 3', nl: 'Marketing Strategie', en: 'Marketing strategy' },
-      { key: 'home.marquee.4', label: 'Scrolling banner word 4', nl: 'Cinematisch', en: 'Cinematic' },
-      { key: 'home.marquee.5', label: 'Scrolling banner word 5', nl: 'Storytelling', en: 'Storytelling' },
-      { key: 'home.marquee.6', label: 'Scrolling banner word 6', nl: 'Social Content', en: 'Social content' },
-      { key: 'home.marquee.7', label: 'Scrolling banner word 7', nl: 'Vakmanschap', en: 'Craftsmanship' },
-
-      { key: 'home.about.subtitle', label: 'About section label', nl: 'Over Sakusei', en: 'About Sakusei' },
-      {
-        key: 'home.about.title',
-        label: 'About section heading',
-        nl: 'Moderne visuals. Japanse precisie.',
-        en: 'Modern visuals. Japanese precision.',
+        name: 'cases',
+        title: 'Selected cases',
+        help: 'The black block with case photos.',
+        entries: [
+          { key: 'home.cases.subtitle', label: 'Small red label', nl: 'Ons werk', en: 'Our work' },
+          { key: 'home.cases.title', label: 'Heading', nl: 'Geselecteerde cases', en: 'Selected cases' },
+          { key: 'home.cases.link', label: 'Link text (goes to all cases)', nl: 'Alle cases', en: 'All cases' },
+        ],
       },
       {
-        key: 'home.about.paragraph1',
-        label: 'About paragraph 1',
-        multiline: true,
-        nl: 'Wij zijn Sakusei, een videoproductiebedrijf gebaseerd in Purmerend, **gedreven** door vakmanschap en het streven naar de pure creatieve energie van het hier-en-nu.',
-        en: 'We are Sakusei, a video production company based in Purmerend, **driven** by craftsmanship and the pursuit of the pure creative energy of the here and now.',
+        name: 'process',
+        title: 'How it works',
+        entries: [
+          { key: 'home.process.subtitle', label: 'Small red label', nl: 'Hoe het werkt', en: 'How it works' },
+          { key: 'home.process.title', label: 'Heading', nl: 'Van idee tot impact.', en: 'From idea to impact.' },
+          {
+            kind: 'list',
+            key: 'home.process.steps',
+            label: 'Steps',
+            help: 'Numbered automatically in this order. Four fit best on one row.',
+            itemLabel: 'Step',
+            fields: [
+              { name: 'icon', label: 'Icon', type: 'icon' },
+              { name: 'title', label: 'Title' },
+              { name: 'description', label: 'Text', type: 'longText' },
+            ],
+            items: [
+              {
+                icon: 'handshake',
+                title: { nl: 'Kennismaking', en: 'Introduction' },
+                description: {
+                  nl: 'We leren uw merk, doelen en doelgroep kennen. Geen standaard aanpak — elk project begint uniek.',
+                  en: 'We get to know your brand, goals and audience. No template approach — every project starts unique.',
+                },
+              },
+              {
+                icon: 'lightbulb',
+                title: { nl: 'Concept', en: 'Concept' },
+                description: {
+                  nl: 'Script, storyboard en strategie — wij regelen alles zodat u zich kunt focussen op uw bedrijf.',
+                  en: 'Script, storyboard and strategy — we handle it all so you can focus on your business.',
+                },
+              },
+              {
+                icon: 'switchCamera',
+                title: { nl: 'Productie', en: 'Production' },
+                description: {
+                  nl: 'Professionele opname met cinematische apparatuur. Van locatie tot licht — wij zorgen voor de perfecte shot.',
+                  en: 'Professional filming with cinematic equipment. From location to lighting — we get the perfect shot.',
+                },
+              },
+              {
+                icon: 'check',
+                title: { nl: 'Oplevering', en: 'Delivery' },
+                description: {
+                  nl: 'Professionele montage, grading en muziek. Klaar voor publicatie op alle platforms die voor u relevant zijn.',
+                  en: 'Professional editing, grading and music. Ready to publish on every platform that matters to you.',
+                },
+              },
+            ],
+          },
+          {
+            key: 'home.process.cta',
+            label: 'Button text (goes to process & pricing)',
+            nl: 'Bekijk volledig proces & prijzen',
+            en: 'See the full process & pricing',
+          },
+        ],
       },
-      {
-        key: 'home.about.paragraph2',
-        label: 'About paragraph 2',
-        multiline: true,
-        nl: 'Van concept tot montage regelen wij alles. U hoeft zich geen zorgen te maken over script of techniek. Wij zorgen voor het topresultaat.',
-        en: 'From concept to edit, we handle everything. No need to worry about scripts or technical details. We deliver the result.',
-      },
-      { key: 'home.about.cta', label: 'About section button', nl: 'Leer ons kennen', en: 'Get to know us' },
-
-      { key: 'home.stats.1.value', label: 'Stat 1 figure', nl: '100%', en: '100%' },
-      { key: 'home.stats.1.description', label: 'Stat 1 caption', nl: 'Van A tot Z geregeld', en: 'Handled from A to Z' },
-      { key: 'home.stats.2.value', label: 'Stat 2 figure', nl: '∞', en: '∞' },
-      { key: 'home.stats.2.description', label: 'Stat 2 caption', nl: 'Enso — oneindige creativiteit', en: 'Enso — infinite creativity' },
-      { key: 'home.stats.3.value', label: 'Stat 3 figure', nl: '4K', en: '4K' },
-      { key: 'home.stats.3.description', label: 'Stat 3 caption', nl: 'Cinematische kwaliteit', en: 'Cinematic quality' },
-      { key: 'home.stats.4.value', label: 'Stat 4 figure', nl: '↑3×', en: '↑3×' },
-      { key: 'home.stats.4.description', label: 'Stat 4 caption', nl: 'Gemiddelde conversie groei', en: 'Average conversion growth' },
-
-      { key: 'home.cases.subtitle', label: 'Cases section label', nl: 'Ons werk', en: 'Our work' },
-      { key: 'home.cases.title', label: 'Cases section heading', nl: 'Geselecteerde cases', en: 'Selected cases' },
-      { key: 'home.cases.link', label: 'Cases section link', nl: 'Alle cases', en: 'All cases' },
-
-      { key: 'home.process.subtitle', label: 'Process section label', nl: 'Hoe het werkt', en: 'How it works' },
-      { key: 'home.process.title', label: 'Process section heading', nl: 'Van idee tot impact.', en: 'From idea to impact.' },
-      { key: 'home.process.step1.title', label: 'Process step 1 title', nl: 'Kennismaking', en: 'Introduction' },
-      {
-        key: 'home.process.step1.description',
-        label: 'Process step 1 text',
-        multiline: true,
-        nl: 'We leren uw merk, doelen en doelgroep kennen. Geen standaard aanpak — elk project begint uniek.',
-        en: 'We get to know your brand, goals and audience. No template approach — every project starts unique.',
-      },
-      { key: 'home.process.step2.title', label: 'Process step 2 title', nl: 'Concept', en: 'Concept' },
-      {
-        key: 'home.process.step2.description',
-        label: 'Process step 2 text',
-        multiline: true,
-        nl: 'Script, storyboard en strategie — wij regelen alles zodat u zich kunt focussen op uw bedrijf.',
-        en: 'Script, storyboard and strategy — we handle it all so you can focus on your business.',
-      },
-      { key: 'home.process.step3.title', label: 'Process step 3 title', nl: 'Productie', en: 'Production' },
-      {
-        key: 'home.process.step3.description',
-        label: 'Process step 3 text',
-        multiline: true,
-        nl: 'Professionele opname met cinematische apparatuur. Van locatie tot licht — wij zorgen voor de perfecte shot.',
-        en: 'Professional filming with cinematic equipment. From location to lighting — we get the perfect shot.',
-      },
-      { key: 'home.process.step4.title', label: 'Process step 4 title', nl: 'Oplevering', en: 'Delivery' },
-      {
-        key: 'home.process.step4.description',
-        label: 'Process step 4 text',
-        multiline: true,
-        nl: 'Professionele montage, grading en muziek. Klaar voor publicatie op alle platforms die voor u relevant zijn.',
-        en: 'Professional editing, grading and music. Ready to publish on every platform that matters to you.',
-      },
-      {
-        key: 'home.process.cta',
-        label: 'Process section button',
-        nl: 'Bekijk volledig proces & prijzen',
-        en: 'See the full process & pricing',
-      },
-
-      { key: 'home.cta.title', label: 'Closing banner heading', nl: 'Klaar om op te vallen?', en: 'Ready to stand out?' },
-      {
-        key: 'home.cta.description',
-        label: 'Closing banner text',
-        multiline: true,
-        nl: 'Plan vrijblijvend een kennismakingsgesprek. Wij luisteren, denken mee en maken het zichtbaar.',
-        en: 'Book a no-obligation intro call. We listen, we think along, and we make it visible.',
-      },
-      { key: 'home.cta.button', label: 'Closing banner button', nl: 'Neem contact op', en: 'Get in touch' },
+      closingBanner(
+        'home',
+        { nl: 'Klaar om op te vallen?', en: 'Ready to stand out?' },
+        {
+          nl: 'Plan vrijblijvend een kennismakingsgesprek. Wij luisteren, denken mee en maken het zichtbaar.',
+          en: 'Book a no-obligation intro call. We listen, we think along, and we make it visible.',
+        },
+        { nl: 'Neem contact op', en: 'Get in touch' }
+      ),
+      meta(
+        'home',
+        { nl: 'Home', en: 'Home' },
+        {
+          nl: 'Sakusei vertaalt de identiteit en het verhaal van uw bedrijf naar cinematische videocontent die raakt, blijft hangen en vertrouwen opbouwt.',
+          en: 'Sakusei turns your company identity and story into cinematic video content that resonates, sticks and builds trust.',
+        }
+      ),
     ],
   },
+
   {
-    name: 'about',
-    title: 'About page',
-    entries: [
-      { key: 'about.meta.title', label: 'Browser tab title', nl: 'Over Ons', en: 'About Us' },
+    docType: 'aboutPage',
+    title: 'About us',
+    previewPath: '/about',
+    sections: [
       {
-        key: 'about.meta.description',
-        label: 'Search engine description',
-        multiline: true,
-        nl: 'Leer Sakusei Studio kennen. Wij combineren Japanse filosofie met cinematisch vakmanschap om merken te laten opvallen.',
-        en: 'Get to know Sakusei Studio. We combine Japanese philosophy with cinematic craftsmanship to make brands stand out.',
-      },
-      { key: 'about.hero.subtitle', label: 'Hero label', nl: 'Over Sakusei', en: 'About Sakusei' },
-      {
-        key: 'about.hero.title',
-        label: 'Hero heading',
-        nl: 'Passie. Precisie. [Perfectie.]',
-        en: 'Passion. Precision. [Perfection.]',
-      },
-      {
-        key: 'about.hero.description',
-        label: 'Hero paragraph',
-        multiline: true,
-        nl: 'Sakusei is een videoproductiestudio gebaseerd in Purmerend. Wij geloven dat elk bedrijf een verhaal heeft dat het verdient om verteld te worden — cinematisch, authentiek en memorabel.',
-        en: 'Sakusei is a video production studio based in Purmerend. We believe every company has a story worth telling — cinematic, authentic and memorable.',
-      },
-      { key: 'about.values.subtitle', label: 'Values section label', nl: 'Onze waarden', en: 'Our values' },
-      { key: 'about.values.title', label: 'Values section heading', nl: 'Wat ons drijft.', en: 'What drives us.' },
-      { key: 'about.values.1.title', label: 'Value 1 title', nl: 'Kennismaking', en: 'Introduction' },
-      {
-        key: 'about.values.1.description',
-        label: 'Value 1 text',
-        multiline: true,
-        nl: 'We leren uw merk, doelen en doelgroep kennen.',
-        en: 'We get to know your brand, goals and audience.',
-      },
-      { key: 'about.values.2.title', label: 'Value 2 title', nl: 'Concept', en: 'Concept' },
-      {
-        key: 'about.values.2.description',
-        label: 'Value 2 text',
-        multiline: true,
-        nl: 'Script, storyboard en strategie — wij regelen alles zodat u zich kunt focussen op uw bedrijf.',
-        en: 'Script, storyboard and strategy — we handle it all so you can focus on your business.',
-      },
-      { key: 'about.values.3.title', label: 'Value 3 title', nl: 'Productie', en: 'Production' },
-      {
-        key: 'about.values.3.description',
-        label: 'Value 3 text',
-        multiline: true,
-        nl: 'Professionele opname met cinematische apparatuur. Van locatie tot licht — wij zorgen voor de perfecte shot.',
-        en: 'Professional filming with cinematic equipment. From location to lighting — we get the perfect shot.',
-      },
-      { key: 'about.values.4.title', label: 'Value 4 title', nl: 'Oplevering', en: 'Delivery' },
-      {
-        key: 'about.values.4.description',
-        label: 'Value 4 text',
-        multiline: true,
-        nl: 'Professionele montage, grading en muziek. Klaar voor publicatie op alle platforms die voor u relevant zijn.',
-        en: 'Professional editing, grading and music. Ready to publish on every platform that matters to you.',
-      },
-      { key: 'about.enso.subtitle', label: 'Enso section label', nl: 'Japanse filosofie', en: 'Japanese philosophy' },
-      { key: 'about.enso.title', label: 'Enso section heading', nl: 'De Enso achter Sakusei', en: 'The Enso behind Sakusei' },
-      {
-        key: 'about.enso.paragraph1',
-        label: 'Enso paragraph 1',
-        multiline: true,
-        nl: 'Het Enso-symbool — de Japanse cirkel — staat centraal in onze identiteit. Het symboliseert oneindigheid, onvolmaaktheid (wabi-sabi) en de pure creatieve energie van het hier-en-nu.',
-        en: 'The Enso symbol — the Japanese circle — sits at the heart of our identity. It stands for infinity, imperfection (wabi-sabi) and the pure creative energy of the here and now.',
+        name: 'hero',
+        title: 'Top of the page',
+        entries: [
+          { key: 'about.hero.subtitle', label: 'Small red label', nl: 'Over Sakusei', en: 'About Sakusei' },
+          {
+            key: 'about.hero.title',
+            label: 'Big heading',
+            help: 'Put a word between [square brackets] to make it red.',
+            nl: 'Passie. Precisie. [Perfectie.]',
+            en: 'Passion. Precision. [Perfection.]',
+          },
+          {
+            key: 'about.hero.description',
+            label: 'Text under the heading',
+            multiline: true,
+            nl: 'Sakusei is een videoproductiestudio gebaseerd in Purmerend. Wij geloven dat elk bedrijf een verhaal heeft dat het verdient om verteld te worden — cinematisch, authentiek en memorabel.',
+            en: 'Sakusei is a video production studio based in Purmerend. We believe every company has a story worth telling — cinematic, authentic and memorable.',
+          },
+        ],
       },
       {
-        key: 'about.enso.paragraph2',
-        label: 'Enso paragraph 2',
-        multiline: true,
-        nl: 'Onze cameralens vormt de andere helft van wie wij zijn: vakmanschap, kerndienstverlening en passie voor het vak. Samen vertellen ze het verhaal van Sakusei Studio.',
-        en: 'Our camera lens forms the other half of who we are: craftsmanship, core service and a passion for the craft. Together they tell the story of Sakusei Studio.',
+        name: 'values',
+        title: 'Our values',
+        entries: [
+          { key: 'about.values.subtitle', label: 'Small red label', nl: 'Onze waarden', en: 'Our values' },
+          { key: 'about.values.title', label: 'Heading', nl: 'Wat ons drijft.', en: 'What drives us.' },
+          {
+            kind: 'list',
+            key: 'about.values',
+            label: 'Values',
+            help: 'Shown two per row.',
+            itemLabel: 'Value',
+            fields: [
+              { name: 'icon', label: 'Icon', type: 'icon' },
+              { name: 'title', label: 'Title' },
+              { name: 'description', label: 'Text', type: 'longText' },
+            ],
+            items: [
+              {
+                icon: 'handshake',
+                title: { nl: 'Kennismaking', en: 'Introduction' },
+                description: {
+                  nl: 'We leren uw merk, doelen en doelgroep kennen.',
+                  en: 'We get to know your brand, goals and audience.',
+                },
+              },
+              {
+                icon: 'lightbulb',
+                title: { nl: 'Concept', en: 'Concept' },
+                description: {
+                  nl: 'Script, storyboard en strategie — wij regelen alles zodat u zich kunt focussen op uw bedrijf.',
+                  en: 'Script, storyboard and strategy — we handle it all so you can focus on your business.',
+                },
+              },
+              {
+                icon: 'switchCamera',
+                title: { nl: 'Productie', en: 'Production' },
+                description: {
+                  nl: 'Professionele opname met cinematische apparatuur. Van locatie tot licht — wij zorgen voor de perfecte shot.',
+                  en: 'Professional filming with cinematic equipment. From location to lighting — we get the perfect shot.',
+                },
+              },
+              {
+                icon: 'check',
+                title: { nl: 'Oplevering', en: 'Delivery' },
+                description: {
+                  nl: 'Professionele montage, grading en muziek. Klaar voor publicatie op alle platforms die voor u relevant zijn.',
+                  en: 'Professional editing, grading and music. Ready to publish on every platform that matters to you.',
+                },
+              },
+            ],
+          },
+        ],
       },
-      { key: 'about.lens.title', label: 'Lens card title', nl: 'Cameralens', en: 'Camera lens' },
-      { key: 'about.lens.tag1', label: 'Lens card tag 1', nl: 'Video', en: 'Video' },
-      { key: 'about.lens.tag2', label: 'Lens card tag 2', nl: 'Vakmanschap', en: 'Craftsmanship' },
-      { key: 'about.lens.tag3', label: 'Lens card tag 3', nl: 'Passie', en: 'Passion' },
-      { key: 'about.enso.cardTitle', label: 'Enso card title', nl: 'Enso (円相)', en: 'Enso (円相)' },
-      { key: 'about.enso.tag1', label: 'Enso card tag 1', nl: 'Perfectie', en: 'Perfection' },
-      { key: 'about.enso.tag2', label: 'Enso card tag 2', nl: 'Oneindigheid', en: 'Infinity' },
-      { key: 'about.enso.tag3', label: 'Enso card tag 3', nl: 'Wabi-sabi', en: 'Wabi-sabi' },
-      { key: 'about.cta.title', label: 'Closing banner heading', nl: 'Laten we kennismaken.', en: "Let's get acquainted." },
       {
-        key: 'about.cta.description',
-        label: 'Closing banner text',
-        multiline: true,
-        nl: 'Plan een vrijblijvend gesprek en ontdek wat Sakusei voor uw merk kan betekenen.',
-        en: 'Book a no-obligation call and discover what Sakusei can do for your brand.',
+        name: 'enso',
+        title: 'The Enso story',
+        help: 'The black block with the camera lens and Enso cards.',
+        entries: [
+          { key: 'about.enso.subtitle', label: 'Small red label', nl: 'Japanse filosofie', en: 'Japanese philosophy' },
+          { key: 'about.enso.title', label: 'Heading', nl: 'De Enso achter Sakusei', en: 'The Enso behind Sakusei' },
+          {
+            key: 'about.enso.paragraph1',
+            label: 'Paragraph 1',
+            multiline: true,
+            nl: 'Het Enso-symbool — de Japanse cirkel — staat centraal in onze identiteit. Het symboliseert oneindigheid, onvolmaaktheid (wabi-sabi) en de pure creatieve energie van het hier-en-nu.',
+            en: 'The Enso symbol — the Japanese circle — sits at the heart of our identity. It stands for infinity, imperfection (wabi-sabi) and the pure creative energy of the here and now.',
+          },
+          {
+            key: 'about.enso.paragraph2',
+            label: 'Paragraph 2',
+            multiline: true,
+            nl: 'Onze cameralens vormt de andere helft van wie wij zijn: vakmanschap, kerndienstverlening en passie voor het vak. Samen vertellen ze het verhaal van Sakusei Studio.',
+            en: 'Our camera lens forms the other half of who we are: craftsmanship, core service and a passion for the craft. Together they tell the story of Sakusei Studio.',
+          },
+          { key: 'about.lens.title', label: 'Grey card: title', nl: 'Cameralens', en: 'Camera lens' },
+          {
+            kind: 'list',
+            key: 'about.lens.tags',
+            label: 'Grey card: keywords',
+            help: 'Shown in one line, separated by dots. Three fit best.',
+            itemLabel: 'Keyword',
+            fields: [{ name: 'text', label: 'Keyword' }],
+            items: words([
+              ['Video', 'Video'],
+              ['Vakmanschap', 'Craftsmanship'],
+              ['Passie', 'Passion'],
+            ]),
+          },
+          { key: 'about.enso.cardTitle', label: 'Red card: title', nl: 'Enso (円相)', en: 'Enso (円相)' },
+          {
+            kind: 'list',
+            key: 'about.enso.tags',
+            label: 'Red card: keywords',
+            help: 'Shown in one line, separated by dots. Three fit best.',
+            itemLabel: 'Keyword',
+            fields: [{ name: 'text', label: 'Keyword' }],
+            items: words([
+              ['Perfectie', 'Perfection'],
+              ['Oneindigheid', 'Infinity'],
+              ['Wabi-sabi', 'Wabi-sabi'],
+            ]),
+          },
+        ],
       },
-      { key: 'about.cta.button', label: 'Closing banner button', nl: 'Contact opnemen', en: 'Get in touch' },
+      closingBanner(
+        'about',
+        { nl: 'Laten we kennismaken.', en: "Let's get acquainted." },
+        {
+          nl: 'Plan een vrijblijvend gesprek en ontdek wat Sakusei voor uw merk kan betekenen.',
+          en: 'Book a no-obligation call and discover what Sakusei can do for your brand.',
+        },
+        { nl: 'Contact opnemen', en: 'Get in touch' }
+      ),
+      meta(
+        'about',
+        { nl: 'Over Ons', en: 'About Us' },
+        {
+          nl: 'Leer Sakusei Studio kennen. Wij combineren Japanse filosofie met cinematisch vakmanschap om merken te laten opvallen.',
+          en: 'Get to know Sakusei Studio. We combine Japanese philosophy with cinematic craftsmanship to make brands stand out.',
+        }
+      ),
     ],
   },
+
   {
-    name: 'cases',
+    docType: 'casesPage',
     title: 'Cases overview',
-    entries: [
-      { key: 'cases.meta.title', label: 'Browser tab title', nl: 'Cases', en: 'Cases' },
+    help: 'The text around the case grid. The cases themselves are edited under "Cases" in the main menu.',
+    previewPath: '/cases',
+    sections: [
       {
-        key: 'cases.meta.description',
-        label: 'Search engine description',
-        multiline: true,
-        nl: 'Bekijk geselecteerde videoproductie-cases van Sakusei Studio. Van brand films tot social content — elk project is een verhaal.',
-        en: 'Browse selected video production cases by Sakusei Studio. From brand films to social content — every project is a story.',
+        name: 'hero',
+        title: 'Top of the page',
+        entries: [
+          { key: 'cases.hero.subtitle', label: 'Small red label', nl: 'Ons werk', en: 'Our work' },
+          {
+            key: 'cases.hero.title',
+            label: 'Big heading',
+            help: 'Put a word between [square brackets] to make it red.',
+            nl: 'Geselecteerde [Cases.]',
+            en: 'Selected [Cases.]',
+          },
+          {
+            key: 'cases.hero.description',
+            label: 'Text under the heading',
+            multiline: true,
+            nl: 'Elk project is een verhaal. Hieronder ziet u hoe wij de passie achter uiteenlopende merken vertalen naar visuals die blijven hangen.',
+            en: 'Every project is a story. Below you can see how we translate the passion behind a range of brands into visuals that stick.',
+          },
+        ],
       },
-      { key: 'cases.hero.subtitle', label: 'Hero label', nl: 'Ons werk', en: 'Our work' },
-      { key: 'cases.hero.title', label: 'Hero heading', nl: 'Geselecteerde [Cases.]', en: 'Selected [Cases.]' },
-      {
-        key: 'cases.hero.description',
-        label: 'Hero paragraph',
-        multiline: true,
-        nl: 'Elk project is een verhaal. Hieronder ziet u hoe wij de passie achter uiteenlopende merken vertalen naar visuals die blijven hangen.',
-        en: 'Every project is a story. Below you can see how we translate the passion behind a range of brands into visuals that stick.',
-      },
-      { key: 'cases.cta.title', label: 'Closing banner heading', nl: 'Uw project hier?', en: 'Your project here?' },
-      {
-        key: 'cases.cta.description',
-        label: 'Closing banner text',
-        multiline: true,
-        nl: 'Laten we samen iets maken waar u trots op bent.',
-        en: "Let's make something you'll be proud of.",
-      },
-      { key: 'cases.cta.button', label: 'Closing banner button', nl: 'Start een project', en: 'Start a project' },
+      closingBanner(
+        'cases',
+        { nl: 'Uw project hier?', en: 'Your project here?' },
+        { nl: 'Laten we samen iets maken waar u trots op bent.', en: "Let's make something you'll be proud of." },
+        { nl: 'Start een project', en: 'Start a project' }
+      ),
+      meta(
+        'cases',
+        { nl: 'Cases', en: 'Cases' },
+        {
+          nl: 'Bekijk geselecteerde videoproductie-cases van Sakusei Studio. Van brand films tot social content — elk project is een verhaal.',
+          en: 'Browse selected video production cases by Sakusei Studio. From brand films to social content — every project is a story.',
+        }
+      ),
     ],
   },
+
   {
-    name: 'caseDetail',
-    title: 'Case detail page',
-    entries: [
-      { key: 'caseDetail.back', label: 'Back link', nl: 'Terug naar cases', en: 'Back to cases' },
-      { key: 'caseDetail.meta.type', label: 'Fact label: type', nl: 'Type', en: 'Type' },
-      { key: 'caseDetail.meta.year', label: 'Fact label: year', nl: 'Jaar', en: 'Year' },
-      { key: 'caseDetail.meta.duration', label: 'Fact label: duration', nl: 'Duur', en: 'Duration' },
-      { key: 'caseDetail.meta.platforms', label: 'Fact label: platforms', nl: 'Platformen', en: 'Platforms' },
-      { key: 'caseDetail.brief.subtitle', label: 'Brief section label', nl: 'De opdracht', en: 'The brief' },
-      { key: 'caseDetail.brief.title', label: 'Brief section heading', nl: 'Wat de klant wilde.', en: 'What the client wanted.' },
-      { key: 'caseDetail.gallery.label', label: 'Gallery label', nl: 'Sfeerimpressie', en: 'Impression' },
+    docType: 'caseDetailPage',
+    title: 'Case page (shared text)',
+    help: 'Headings and labels that appear on every case page. The story, photos and video of each case are edited under "Cases".',
+    previewPath: 'firstCase',
+    sections: [
       {
-        key: 'caseDetail.process.subtitle',
-        label: 'Process section label',
-        nl: 'Hoe we dit hebben aangepakt',
-        en: 'How we approached this',
+        name: 'top',
+        title: 'Top of the page',
+        entries: [
+          { key: 'caseDetail.back', label: 'Back link', nl: 'Terug naar cases', en: 'Back to cases' },
+          { key: 'caseDetail.meta.type', label: 'Fact label: type', nl: 'Type', en: 'Type' },
+          { key: 'caseDetail.meta.year', label: 'Fact label: year', nl: 'Jaar', en: 'Year' },
+          { key: 'caseDetail.meta.duration', label: 'Fact label: duration', nl: 'Duur', en: 'Duration' },
+          { key: 'caseDetail.meta.platforms', label: 'Fact label: platforms', nl: 'Platformen', en: 'Platforms' },
+        ],
       },
-      { key: 'caseDetail.process.title', label: 'Process section heading', nl: 'Het proces.', en: 'The process.' },
-      { key: 'caseDetail.approach.subtitle', label: 'Approach section label', nl: 'Onze aanpak', en: 'Our approach' },
       {
-        key: 'caseDetail.approach.title',
-        label: 'Approach section heading',
-        nl: 'Wat we hebben gedaan.',
-        en: 'What we did.',
+        name: 'sections',
+        title: 'Section headings',
+        entries: [
+          { key: 'caseDetail.brief.subtitle', label: 'Brief: small red label', nl: 'De opdracht', en: 'The brief' },
+          { key: 'caseDetail.brief.title', label: 'Brief: heading', nl: 'Wat de klant wilde.', en: 'What the client wanted.' },
+          { key: 'caseDetail.gallery.label', label: 'Photos: label', nl: 'Sfeerimpressie', en: 'Impression' },
+          {
+            key: 'caseDetail.process.subtitle',
+            label: 'Process: small red label',
+            nl: 'Hoe we dit hebben aangepakt',
+            en: 'How we approached this',
+          },
+          { key: 'caseDetail.process.title', label: 'Process: heading', nl: 'Het proces.', en: 'The process.' },
+          { key: 'caseDetail.approach.subtitle', label: 'What we did: small red label', nl: 'Onze aanpak', en: 'Our approach' },
+          { key: 'caseDetail.approach.title', label: 'What we did: heading', nl: 'Wat we hebben gedaan.', en: 'What we did.' },
+          { key: 'caseDetail.effect.subtitle', label: 'Results: small red label', nl: 'resultaten', en: 'results' },
+          { key: 'caseDetail.effect.title', label: 'Results: heading', nl: 'Het effect.', en: 'The impact.' },
+          { key: 'caseDetail.video.label', label: 'Video: label', nl: 'Bekijk het eindresultaat.', en: 'Watch the final result.' },
+        ],
       },
-      { key: 'caseDetail.effect.subtitle', label: 'Results section label', nl: 'resultaten', en: 'results' },
-      { key: 'caseDetail.effect.title', label: 'Results section heading', nl: 'Het effect.', en: 'The impact.' },
       {
-        key: 'caseDetail.video.label',
-        label: 'Video section label',
-        nl: 'Bekijk het eindresultaat.',
-        en: 'Watch the final result.',
-      },
-      { key: 'caseDetail.next.subtitle', label: 'Next case label', nl: 'Volgende case', en: 'Next case' },
-      {
-        key: 'caseDetail.next.button',
-        label: 'Next case button ({name} = case name)',
-        nl: 'Bekijk {name}',
-        en: 'View {name}',
+        name: 'next',
+        title: 'Next case (bottom of the page)',
+        entries: [
+          { key: 'caseDetail.next.subtitle', label: 'Small red label', nl: 'Volgende case', en: 'Next case' },
+          {
+            key: 'caseDetail.next.button',
+            label: 'Button text',
+            help: '{name} is replaced with the name of the next case — leave it in.',
+            nl: 'Bekijk {name}',
+            en: 'View {name}',
+          },
+        ],
       },
     ],
   },
+
   {
-    name: 'pricing',
+    docType: 'pricingPage',
     title: 'Process & pricing',
-    entries: [
-      { key: 'pricing.meta.title', label: 'Browser tab title', nl: 'Proces & Prijzen', en: 'Process & Pricing' },
+    help: 'The text on the pricing page. The packages themselves are edited under "Pricing plans" in the main menu.',
+    previewPath: '/process-and-pricing',
+    sections: [
       {
-        key: 'pricing.meta.description',
-        label: 'Search engine description',
-        multiline: true,
-        nl: 'Transparante prijzen en een helder werkproces. Ontdek onze pakketten en hoe wij van concept tot scherm werken.',
-        en: 'Transparent pricing and a clear process. Discover our packages and how we work from concept to screen.',
-      },
-      { key: 'pricing.hero.subtitle', label: 'Hero label', nl: 'Hoe we werken', en: 'How we work' },
-      { key: 'pricing.hero.title', label: 'Hero heading', nl: 'Proces & [Prijzen.]', en: 'Process & [Pricing.]' },
-      {
-        key: 'pricing.hero.description',
-        label: 'Hero paragraph',
-        multiline: true,
-        nl: 'Transparant, persoonlijk en altijd op maat. Wij geloven in heldere communicatie en eerlijke prijzen voor uitzonderlijke kwaliteit.',
-        en: 'Transparent, personal and always tailored. We believe in clear communication and fair pricing for exceptional quality.',
-      },
-      { key: 'pricing.process.subtitle', label: 'Process section label', nl: 'Ons werkproces', en: 'Our process' },
-      {
-        key: 'pricing.process.title',
-        label: 'Process section heading',
-        nl: 'Van gesprek tot scherm.',
-        en: 'From conversation to screen.',
-      },
-      { key: 'pricing.steps.1.step', label: 'Step 1 number', nl: 'Stap 01', en: 'Step 01' },
-      { key: 'pricing.steps.1.title', label: 'Step 1 title', nl: 'Kennismaking & intake', en: 'Introduction & intake' },
-      {
-        key: 'pricing.steps.1.description',
-        label: 'Step 1 text',
-        multiline: true,
-        nl: 'We plannen een vrijblijvend gesprek - telefonisch of op locatie. We leren uw merk, uw doelen en doelgroep kennen. Geen standaard intake maar een echt gesprek die de basis legt voor onze samenwerking.',
-        en: 'We schedule a no-obligation conversation — by phone or on location. We get to know your brand, your goals and your audience. Not a standard intake, but a real conversation that lays the groundwork for working together.',
-      },
-      { key: 'pricing.steps.2.step', label: 'Step 2 number', nl: 'Stap 02', en: 'Step 02' },
-      { key: 'pricing.steps.2.title', label: 'Step 2 title', nl: 'Concept & Strategie', en: 'Concept & strategy' },
-      {
-        key: 'pricing.steps.2.description',
-        label: 'Step 2 text',
-        multiline: true,
-        nl: 'Wij ontwikkelen een creatief concept op basis van uw verhaal. Script, storyboard, locatiescouting, styling — alles wordt in detail uitgewerkt. U krijgt een helder plan voorgelegd vóórdat we één shot doen.',
-        en: 'We develop a creative concept based on your story. Script, storyboard, location scouting, styling — everything worked out in detail. You get a clear plan before we shoot a single frame.',
-      },
-      { key: 'pricing.steps.3.step', label: 'Step 3 number', nl: 'Stap 03', en: 'Step 03' },
-      { key: 'pricing.steps.3.title', label: 'Step 3 title', nl: 'Productie', en: 'Production' },
-      {
-        key: 'pricing.steps.3.description',
-        label: 'Step 3 text',
-        multiline: true,
-        nl: 'Filmdagen met professionele camera-apparatuur, waarbij wij het volledige technische traject uit handen nemen. Van belichting en camera tot geluid. Alles wordt zorgvuldig verzorgd met de juiste gear en expertise. Zo kunt u zich volledig richten op uw rol, terwijl wij zorgen voor een soepel draaiende productie en het eindresultaat.',
-        en: 'Filming days with professional camera equipment, with the entire technical side taken off your hands. From lighting and camera to sound. Everything is handled carefully with the right gear and expertise, so you can focus entirely on your role while we take care of a smooth production and the final result.',
-      },
-      { key: 'pricing.steps.4.step', label: 'Step 4 number', nl: 'Stap 04', en: 'Step 04' },
-      { key: 'pricing.steps.4.title', label: 'Step 4 title', nl: 'Post - productie', en: 'Post-production' },
-      {
-        key: 'pricing.steps.4.description',
-        label: 'Step 4 text',
-        multiline: true,
-        nl: 'Professionele montage, kleurcorrectie, muziek en motion graphics. U ontvangt een concept-edit voor feedback. Twee rondes revisie zijn altijd inbegrepen.',
-        en: 'Professional editing, colour grading, music and motion graphics. You receive a draft edit for feedback. Two rounds of revisions are always included.',
-      },
-      { key: 'pricing.steps.5.step', label: 'Step 5 number', nl: 'Stap 05', en: 'Step 05' },
-      {
-        key: 'pricing.steps.5.title',
-        label: 'Step 5 title',
-        nl: 'Oplevering & Distributie',
-        en: 'Delivery & distribution',
+        name: 'hero',
+        title: 'Top of the page',
+        entries: [
+          { key: 'pricing.hero.subtitle', label: 'Small red label', nl: 'Hoe we werken', en: 'How we work' },
+          {
+            key: 'pricing.hero.title',
+            label: 'Big heading',
+            help: 'Put a word between [square brackets] to make it red.',
+            nl: 'Proces & [Prijzen.]',
+            en: 'Process & [Pricing.]',
+          },
+          {
+            key: 'pricing.hero.description',
+            label: 'Text under the heading',
+            multiline: true,
+            nl: 'Transparant, persoonlijk en altijd op maat. Wij geloven in heldere communicatie en eerlijke prijzen voor uitzonderlijke kwaliteit.',
+            en: 'Transparent, personal and always tailored. We believe in clear communication and fair pricing for exceptional quality.',
+          },
+        ],
       },
       {
-        key: 'pricing.steps.5.description',
-        label: 'Step 5 text',
-        multiline: true,
-        nl: "U ontvangt de video's in alle benodigde formaten — klaar voor YouTube, Instagram, LinkedIn of uw website. Op aanvraag adviseren wij ook over distributiestrategie en advertentie-inzet.",
-        en: 'You receive the videos in every format you need — ready for YouTube, Instagram, LinkedIn or your website. On request we also advise on distribution strategy and paid advertising.',
+        name: 'process',
+        title: 'Our process (timeline)',
+        entries: [
+          { key: 'pricing.process.subtitle', label: 'Small red label', nl: 'Ons werkproces', en: 'Our process' },
+          { key: 'pricing.process.title', label: 'Heading', nl: 'Van gesprek tot scherm.', en: 'From conversation to screen.' },
+          {
+            key: 'pricing.steps.label',
+            label: 'Step number label',
+            help: '{n} is replaced with the step number (01, 02 …) — leave it in.',
+            nl: 'Stap {n}',
+            en: 'Step {n}',
+          },
+          {
+            kind: 'list',
+            key: 'pricing.steps',
+            label: 'Steps',
+            help: 'Numbered automatically in this order.',
+            itemLabel: 'Step',
+            fields: [
+              { name: 'title', label: 'Title' },
+              { name: 'description', label: 'Text', type: 'longText' },
+            ],
+            items: [
+              {
+                title: { nl: 'Kennismaking & intake', en: 'Introduction & intake' },
+                description: {
+                  nl: 'We plannen een vrijblijvend gesprek - telefonisch of op locatie. We leren uw merk, uw doelen en doelgroep kennen. Geen standaard intake maar een echt gesprek die de basis legt voor onze samenwerking.',
+                  en: 'We schedule a no-obligation conversation — by phone or on location. We get to know your brand, your goals and your audience. Not a standard intake, but a real conversation that lays the groundwork for working together.',
+                },
+              },
+              {
+                title: { nl: 'Concept & Strategie', en: 'Concept & strategy' },
+                description: {
+                  nl: 'Wij ontwikkelen een creatief concept op basis van uw verhaal. Script, storyboard, locatiescouting, styling — alles wordt in detail uitgewerkt. U krijgt een helder plan voorgelegd vóórdat we één shot doen.',
+                  en: 'We develop a creative concept based on your story. Script, storyboard, location scouting, styling — everything worked out in detail. You get a clear plan before we shoot a single frame.',
+                },
+              },
+              {
+                title: { nl: 'Productie', en: 'Production' },
+                description: {
+                  nl: 'Filmdagen met professionele camera-apparatuur, waarbij wij het volledige technische traject uit handen nemen. Van belichting en camera tot geluid. Alles wordt zorgvuldig verzorgd met de juiste gear en expertise. Zo kunt u zich volledig richten op uw rol, terwijl wij zorgen voor een soepel draaiende productie en het eindresultaat.',
+                  en: 'Filming days with professional camera equipment, with the entire technical side taken off your hands. From lighting and camera to sound. Everything is handled carefully with the right gear and expertise, so you can focus entirely on your role while we take care of a smooth production and the final result.',
+                },
+              },
+              {
+                title: { nl: 'Post - productie', en: 'Post-production' },
+                description: {
+                  nl: 'Professionele montage, kleurcorrectie, muziek en motion graphics. U ontvangt een concept-edit voor feedback. Twee rondes revisie zijn altijd inbegrepen.',
+                  en: 'Professional editing, colour grading, music and motion graphics. You receive a draft edit for feedback. Two rounds of revisions are always included.',
+                },
+              },
+              {
+                title: { nl: 'Oplevering & Distributie', en: 'Delivery & distribution' },
+                description: {
+                  nl: "U ontvangt de video's in alle benodigde formaten — klaar voor YouTube, Instagram, LinkedIn of uw website. Op aanvraag adviseren wij ook over distributiestrategie en advertentie-inzet.",
+                  en: 'You receive the videos in every format you need — ready for YouTube, Instagram, LinkedIn or your website. On request we also advise on distribution strategy and paid advertising.',
+                },
+              },
+            ],
+          },
+        ],
       },
-      { key: 'pricing.plans.subtitle', label: 'Packages section label', nl: 'Transparante prijzen', en: 'Transparent pricing' },
-      { key: 'pricing.plans.title', label: 'Packages section heading', nl: 'KIES UW PAKKET', en: 'CHOOSE YOUR PACKAGE' },
       {
-        key: 'pricing.plans.description',
-        label: 'Packages paragraph',
-        multiline: true,
-        nl: 'Alle pakketten inclusief concept, productie en post-productie. Prijzen exclusief BTW. Maatwerk is altijd mogelijk.',
-        en: 'All packages include concept, production and post-production. Prices exclude VAT. Custom work is always possible.',
+        name: 'plans',
+        title: 'Packages',
+        help: 'The heading above the price cards. The cards themselves are under "Pricing plans" in the main menu.',
+        entries: [
+          { key: 'pricing.plans.subtitle', label: 'Small red label', nl: 'Transparante prijzen', en: 'Transparent pricing' },
+          { key: 'pricing.plans.title', label: 'Heading', nl: 'KIES UW PAKKET', en: 'CHOOSE YOUR PACKAGE' },
+          {
+            key: 'pricing.plans.description',
+            label: 'Text under the heading',
+            multiline: true,
+            nl: 'Alle pakketten inclusief concept, productie en post-productie. Prijzen exclusief BTW. Maatwerk is altijd mogelijk.',
+            en: 'All packages include concept, production and post-production. Prices exclude VAT. Custom work is always possible.',
+          },
+          {
+            key: 'pricing.card.button',
+            label: 'Button on each price card (goes to contact page)',
+            nl: 'Plan een kennismaking',
+            en: 'Book an intro call',
+          },
+        ],
       },
-      { key: 'pricing.card.button', label: 'Package card button', nl: 'Plan een kennismaking', en: 'Book an intro call' },
-      { key: 'pricing.cta.title', label: 'Closing banner heading', nl: 'Twijfelt u nog?', en: 'Still unsure?' },
-      {
-        key: 'pricing.cta.description',
-        label: 'Closing banner text',
-        multiline: true,
-        nl: 'Een uniek verhaal vraagt soms om een unieke aanpak. Niet ieder merk past in een standaard pakket. Daarom ontwikkelen wij ook maatwerkconcepten voor campagnes, employer branding, events, documentaires en doorlopende contentproducties.',
-        en: 'A unique story sometimes calls for a unique approach. Not every brand fits a standard package. That is why we also develop custom concepts for campaigns, employer branding, events, documentaries and ongoing content production.',
-      },
-      { key: 'pricing.cta.button', label: 'Closing banner button', nl: 'Bespreek uw project', en: 'Discuss your project' },
+      closingBanner(
+        'pricing',
+        { nl: 'Twijfelt u nog?', en: 'Still unsure?' },
+        {
+          nl: 'Een uniek verhaal vraagt soms om een unieke aanpak. Niet ieder merk past in een standaard pakket. Daarom ontwikkelen wij ook maatwerkconcepten voor campagnes, employer branding, events, documentaires en doorlopende contentproducties.',
+          en: 'A unique story sometimes calls for a unique approach. Not every brand fits a standard package. That is why we also develop custom concepts for campaigns, employer branding, events, documentaries and ongoing content production.',
+        },
+        { nl: 'Bespreek uw project', en: 'Discuss your project' }
+      ),
+      meta(
+        'pricing',
+        { nl: 'Proces & Prijzen', en: 'Process & Pricing' },
+        {
+          nl: 'Transparante prijzen en een helder werkproces. Ontdek onze pakketten en hoe wij van concept tot scherm werken.',
+          en: 'Transparent pricing and a clear process. Discover our packages and how we work from concept to screen.',
+        }
+      ),
     ],
   },
+
   {
-    name: 'contact',
-    title: 'Contact page',
-    entries: [
-      { key: 'contact.meta.title', label: 'Browser tab title', nl: 'Contact', en: 'Contact' },
+    docType: 'contactPage',
+    title: 'Contact',
+    help: 'The text on the contact page. The email address, location and social links are under Settings → Contact details.',
+    previewPath: '/contact',
+    sections: [
       {
-        key: 'contact.meta.description',
-        label: 'Search engine description',
-        multiline: true,
-        nl: 'Neem contact op met Sakusei Studio. Plan een vrijblijvend gesprek en ontdek wat wij voor uw merk kunnen betekenen.',
-        en: 'Get in touch with Sakusei Studio. Book a no-obligation call and discover what we can do for your brand.',
+        name: 'hero',
+        title: 'Top of the page',
+        entries: [
+          { key: 'contact.hero.subtitle', label: 'Small red label', nl: 'Neem contact op', en: 'Get in touch' },
+          {
+            key: 'contact.hero.title',
+            label: 'Big heading',
+            help: 'Put a word between [square brackets] to make it red.',
+            nl: 'Laten we [praten.]',
+            en: "Let's [talk.]",
+          },
+        ],
       },
-      { key: 'contact.hero.subtitle', label: 'Hero label', nl: 'Neem contact op', en: 'Get in touch' },
-      { key: 'contact.hero.title', label: 'Hero heading', nl: 'Laten we [praten.]', en: "Let's [talk.]" },
-      { key: 'contact.intro.title', label: 'Intro heading', nl: 'Een verhaal te vertellen?', en: 'Got a story to tell?' },
       {
-        key: 'contact.intro.description',
-        label: 'Intro paragraph',
-        multiline: true,
-        nl: 'Wij luisteren graag. Of u nu een idee heeft of nog niet weet waar te beginnen — een gesprek kost niets en brengt altijd iets op.',
-        en: "We're happy to listen. Whether you have an idea or have no idea where to start — a conversation costs nothing and always brings something.",
+        name: 'details',
+        title: 'Contact details block',
+        entries: [
+          { key: 'contact.intro.title', label: 'Heading', nl: 'Een verhaal te vertellen?', en: 'Got a story to tell?' },
+          {
+            key: 'contact.intro.description',
+            label: 'Text',
+            multiline: true,
+            nl: 'Wij luisteren graag. Of u nu een idee heeft of nog niet weet waar te beginnen — een gesprek kost niets en brengt altijd iets op.',
+            en: "We're happy to listen. Whether you have an idea or have no idea where to start — a conversation costs nothing and always brings something.",
+          },
+          { key: 'contact.label.email', label: 'Label above email', nl: 'E-mail', en: 'Email' },
+          { key: 'contact.label.location', label: 'Label above location', nl: 'Locatie', en: 'Location' },
+          { key: 'contact.label.responseTime', label: 'Label above response time', nl: 'Responstijd', en: 'Response time' },
+          { key: 'contact.label.social', label: 'Label above social links', nl: 'Sociale media', en: 'Social media' },
+          { key: 'contact.cta.button', label: 'Booking button', nl: 'Plan een gesprek', en: 'Book a call' },
+        ],
       },
-      { key: 'contact.label.email', label: 'Label: email', nl: 'E-mail', en: 'Email' },
-      { key: 'contact.label.location', label: 'Label: location', nl: 'Locatie', en: 'Location' },
-      { key: 'contact.label.responseTime', label: 'Label: response time', nl: 'Responstijd', en: 'Response time' },
-      { key: 'contact.label.social', label: 'Label: social media', nl: 'Sociale media', en: 'Social media' },
-      { key: 'contact.cta.button', label: 'Booking button', nl: 'Plan een gesprek', en: 'Book a call' },
+      meta(
+        'contact',
+        { nl: 'Contact', en: 'Contact' },
+        {
+          nl: 'Neem contact op met Sakusei Studio. Plan een vrijblijvend gesprek en ontdek wat wij voor uw merk kunnen betekenen.',
+          en: 'Get in touch with Sakusei Studio. Book a no-obligation call and discover what we can do for your brand.',
+        }
+      ),
     ],
   },
+
   {
-    name: 'notFound',
-    title: '404 page',
-    entries: [
-      { key: 'notFound.hero.subtitle', label: 'Hero label', nl: 'Error 404', en: 'Error 404' },
-      { key: 'notFound.hero.title', label: 'Hero heading', nl: 'Deze scène is [geknipt.]', en: 'This scene got [cut.]' },
+    docType: 'notFoundPage',
+    title: 'Page not found (404)',
+    help: 'Shown when someone opens a link that does not exist.',
+    previewPath: '/deze-pagina-bestaat-niet',
+    sections: [
       {
-        key: 'notFound.hero.description',
-        label: 'Hero paragraph',
-        multiline: true,
-        nl: 'De pagina die u zoekt bestaat niet (meer) of is verplaatst. Geen zorgen, de rest van de film staat nog gewoon klaar.',
-        en: "The page you're looking for doesn't exist or has moved. No worries, the rest of the film is still ready to roll.",
+        name: 'hero',
+        title: 'Page content',
+        entries: [
+          { key: 'notFound.hero.subtitle', label: 'Small red label', nl: 'Error 404', en: 'Error 404' },
+          {
+            key: 'notFound.hero.title',
+            label: 'Big heading',
+            help: 'Put a word between [square brackets] to make it red.',
+            nl: 'Deze scène is [geknipt.]',
+            en: 'This scene got [cut.]',
+          },
+          {
+            key: 'notFound.hero.description',
+            label: 'Text under the heading',
+            multiline: true,
+            nl: 'De pagina die u zoekt bestaat niet (meer) of is verplaatst. Geen zorgen, de rest van de film staat nog gewoon klaar.',
+            en: "The page you're looking for doesn't exist or has moved. No worries, the rest of the film is still ready to roll.",
+          },
+          { key: 'notFound.cta.home', label: 'Red button (goes to homepage)', nl: 'Terug naar home', en: 'Back to home' },
+          { key: 'notFound.cta.cases', label: 'Text link (goes to cases)', nl: 'Bekijk cases', en: 'View cases' },
+        ],
       },
-      { key: 'notFound.cta.home', label: 'Main button', nl: 'Terug naar home', en: 'Back to home' },
-      { key: 'notFound.cta.cases', label: 'Second button', nl: 'Bekijk cases', en: 'View cases' },
     ],
   },
+
   {
-    name: 'footer',
-    title: 'Footer',
-    entries: [
-      { key: 'footer.pages', label: 'Column heading: pages', nl: "Pagina's", en: 'Pages' },
-      { key: 'footer.services', label: 'Column heading: services', nl: 'Diensten', en: 'Services' },
-      { key: 'footer.contact', label: 'Column heading: contact', nl: 'Contact', en: 'Contact' },
-      { key: 'footer.service.1', label: 'Service 1', nl: 'Brand Films', en: 'Brand films' },
-      { key: 'footer.service.2', label: 'Service 2', nl: 'Social Content', en: 'Social content' },
-      { key: 'footer.service.3', label: 'Service 3', nl: 'Marketing Strategie', en: 'Marketing strategy' },
-      { key: 'footer.service.4', label: 'Service 4', nl: 'Videoproductie', en: 'Video production' },
-      { key: 'footer.comingSoon', label: 'Empty services placeholder', nl: 'Binnenkort', en: 'Coming soon' },
-      { key: 'footer.backToTop', label: 'Back to top (accessibility)', nl: 'Terug naar boven', en: 'Back to top' },
+    docType: 'menuAndFooter',
+    title: 'Menu & footer',
+    help: 'The menu at the top and the footer at the bottom of every page.',
+    previewPath: '/',
+    sections: [
       {
-        key: 'footer.copyright',
-        label: 'Copyright line ({year} = current year)',
-        nl: '© {year} Sakusei Studio. Alle rechten voorbehouden.',
-        en: '© {year} Sakusei Studio. All rights reserved.',
+        name: 'menu',
+        title: 'Menu',
+        entries: [
+          { key: 'nav.home', label: 'Home link', nl: 'Home', en: 'Home' },
+          { key: 'nav.cases', label: 'Cases link', nl: 'Cases', en: 'Cases' },
+          { key: 'nav.processPricing', label: 'Process & pricing link', nl: 'Proces & prijzen', en: 'Process & pricing' },
+          { key: 'nav.about', label: 'About link', nl: 'Over ons', en: 'About us' },
+          { key: 'nav.contact', label: 'Contact button', nl: 'Contact', en: 'Contact' },
+        ],
+      },
+      {
+        name: 'footer',
+        title: 'Footer',
+        entries: [
+          {
+            key: 'footer.tagline',
+            label: 'Short line under the logo',
+            multiline: true,
+            nl: 'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
+            en: 'When passion meets strategy, people take notice. We deliver both — from concept to screen.',
+          },
+          { key: 'footer.pages', label: 'Column heading: pages', nl: "Pagina's", en: 'Pages' },
+          { key: 'footer.services', label: 'Column heading: services', nl: 'Diensten', en: 'Services' },
+          {
+            kind: 'list',
+            key: 'footer.services',
+            label: 'Services',
+            itemLabel: 'Service',
+            fields: [{ name: 'text', label: 'Service' }],
+            items: words([
+              ['Brand Films', 'Brand films'],
+              ['Social Content', 'Social content'],
+              ['Marketing Strategie', 'Marketing strategy'],
+              ['Videoproductie', 'Video production'],
+            ]),
+          },
+          { key: 'footer.contact', label: 'Column heading: contact', nl: 'Contact', en: 'Contact' },
+          {
+            key: 'footer.copyright',
+            label: 'Copyright line',
+            help: '{year} is replaced with the current year — leave it in.',
+            nl: '© {year} Sakusei Studio. Alle rechten voorbehouden.',
+            en: '© {year} Sakusei Studio. All rights reserved.',
+          },
+        ],
+      },
+      {
+        name: 'accessibility',
+        title: 'Screen reader labels',
+        help: 'Read out loud to visitors using a screen reader. Not visible on the page.',
+        entries: [
+          { key: 'nav.openMenu', label: 'Open menu button', nl: 'Open menu', en: 'Open menu' },
+          { key: 'nav.closeMenu', label: 'Close menu button', nl: 'Sluit menu', en: 'Close menu' },
+          { key: 'nav.languageLabel', label: 'Language switcher', nl: 'Taal wijzigen', en: 'Change language' },
+          { key: 'footer.backToTop', label: 'Back to top button', nl: 'Terug naar boven', en: 'Back to top' },
+        ],
+      },
+    ],
+  },
+
+  {
+    docType: 'siteSettings',
+    title: 'Google & sharing (whole site)',
+    help: 'How the site appears in Google and when a link is shared on WhatsApp, LinkedIn, etc.',
+    previewPath: null,
+    sections: [
+      {
+        name: 'seo',
+        title: 'Search engines',
+        entries: [
+          {
+            key: 'site.title',
+            label: 'Site name in Google',
+            help: 'Used for the homepage and as the fallback for every page.',
+            nl: 'Sakusei Studio — Videoproductie & Marketing Purmerend',
+            en: 'Sakusei Studio — Video Production & Marketing Purmerend',
+          },
+        ],
       },
     ],
   },
 ]
 
-/** Flat lookup of every entry by key, built from the groups above. */
-export const translationEntries: Record<string, TranslationEntry> = Object.fromEntries(
-  translationGroups.flatMap((group) => group.entries.map((entry) => [entry.key, entry]))
+/** Every text entry by key. */
+export const translationEntries: Record<string, TextEntry> = Object.fromEntries(
+  pageGroups.flatMap((g) =>
+    g.sections.flatMap((s) => s.entries.filter((e): e is TextEntry => !isList(e)).map((e) => [e.key, e]))
+  )
 )
 
-export const translationKeys = Object.keys(translationEntries)
+/** Every list entry by key. */
+export const listEntries: Record<string, ListEntry> = Object.fromEntries(
+  pageGroups.flatMap((g) => g.sections.flatMap((s) => s.entries.filter(isList).map((e) => [e.key, e])))
+)
+
+export { isList }
 
 /**
  * Sanity field names cannot contain dots, so `home.hero.title` is stored as
- * `home_hero_title`. Shared by the schema, the query and the seed script.
+ * `home_hero_title`. List entries get a `_list` suffix so a list and a text can
+ * share a key prefix (`footer.services` heading vs. `footer.services` list).
  */
-export function fieldNameForKey(key: string): string {
-  return key.replace(/\./g, '_')
+export function fieldNameForKey(key: string, list = false): string {
+  return key.replace(/\./g, '_') + (list ? '_list' : '')
+}
+
+export function fieldNameForEntry(entry: Entry): string {
+  return fieldNameForKey(entry.key, isList(entry))
 }

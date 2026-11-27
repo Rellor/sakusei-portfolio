@@ -48,7 +48,7 @@ export default async function Cases({ params }: PageProps<"/[lang]/cases">) {
               {renderCopy(t("cases.hero.title"))}
             </h1>
             <p className="text-white/55 max-w-xl">
-              {t("cases.hero.description")}
+              {renderCopy(t("cases.hero.description"))}
             </p>
           </div>
         </div>
@@ -79,7 +79,7 @@ export default async function Cases({ params }: PageProps<"/[lang]/cases">) {
           fullWidth={false}
         >
           <h2>{t("cases.cta.title")}</h2>
-          <p>{t("cases.cta.description")}</p>
+          <p>{renderCopy(t("cases.cta.description"))}</p>
           <Button
             text={t("cases.cta.button")}
             type="button"

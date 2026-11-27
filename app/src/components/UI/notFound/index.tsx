@@ -47,7 +47,9 @@ export default function NotFoundView({ copy }: NotFoundViewProps) {
       <h1 className="max-w-4xl text-white relative -mt-4">
         {renderCopy(t.title)}
       </h1>
-      <p className="text-white/55 max-w-xl relative">{t.description}</p>
+      <p className="text-white/55 max-w-xl relative">
+        {renderCopy(t.description)}
+      </p>
       <div className="flex max-sm:flex-col lg:gap-8 gap-2 md:items-center relative">
         <Button
           text={t.ctaHome}

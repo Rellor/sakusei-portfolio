@@ -1,64 +1,68 @@
 import { defineField, defineType } from 'sanity'
+import { orderRankField, orderRankOrdering } from '@sanity/orderable-document-list'
 
 export const pricingPlanSchema = defineType({
   name: 'pricingPlan',
-  title: 'Pricing Plan',
+  title: 'Pricing plan',
   type: 'document',
   fields: [
     defineField({
       name: 'plan',
-      title: 'Plan Name',
+      title: 'Package name',
       type: 'localeString',
-    }),
-    defineField({
-      name: 'summary',
-      title: 'Summary / Tagline',
-      type: 'localeText',
+      description: 'e.g. Essential',
+      validation: (Rule) =>
+        Rule.custom((v: { nl?: string } | undefined) =>
+          v?.nl?.trim() ? true : 'Give the package a Dutch name.'
+        ),
     }),
     defineField({
       name: 'price',
-      title: 'Price Display',
+      title: 'Price',
       type: 'string',
-      description: 'e.g. €1950 or Vanaf € 1.450 p.m.',
-      validation: (Rule) => Rule.required(),
+      description: 'Shown exactly as typed, e.g. €1950 or Vanaf € 1.450 p.m.',
+      validation: (Rule) => Rule.required().error('Fill in a price.'),
     }),
     defineField({
       name: 'period',
-      title: 'Period / BTW label',
+      title: 'Text under the price',
       type: 'localeString',
-      description: 'e.g. Eenmalig, ex. BTW or Ex. BTW',
+      description: 'e.g. Eenmalig, ex. BTW',
+    }),
+    defineField({
+      name: 'summary',
+      title: 'Short description',
+      type: 'localeText',
+    }),
+    defineField({
+      name: 'features',
+      title: "What's included",
+      type: 'localeStringList',
+      description: 'One line per item. Drag to change the order.',
     }),
     defineField({
       name: 'featured',
-      title: 'Featured / Highlighted Plan',
+      title: 'Highlight this package',
       type: 'boolean',
+      description: 'Shows the card in red. Use this for one package at most.',
       initialValue: false,
     }),
     defineField({
       name: 'badge',
-      title: 'Badge Text (Optional)',
+      title: 'Label in the corner',
       type: 'localeString',
-      description: 'e.g. Meest gekozen',
+      description: 'Optional, e.g. Meest gekozen. Leave empty for no label.',
     }),
-    defineField({
-      name: 'features',
-      title: 'Features List',
-      type: 'localeStringList',
-    }),
-    defineField({
-      name: 'order',
-      title: 'Display Order',
-      type: 'number',
-    }),
+    orderRankField({ type: 'pricingPlan' }),
+    // Legacy number ordering, replaced by drag-and-drop (orderRank).
+    defineField({ name: 'order', type: 'number', hidden: true }),
   ],
   preview: {
-    select: { title: 'plan.nl', subtitle: 'price' },
+    select: { title: 'plan.nl', subtitle: 'price', featured: 'featured' },
+    prepare: ({ title, subtitle, featured }) => ({
+      title: title || '(no name yet)',
+      subtitle: featured ? `${subtitle ?? ''} · highlighted` : subtitle,
+    }),
   },
-  orderings: [
-    {
-      title: 'Display Order',
-      name: 'orderAsc',
-      by: [{ field: 'order', direction: 'asc' }],
-    },
-  ],
+  orderings: [orderRankOrdering],
 })

@@ -8,7 +8,7 @@ import Section from "@/app/src/components/UI/section";
 import ItemGrid from "@/app/src/components/UI/itemGrid";
 import CaseItem from "@/app/src/components/UI/caseItem";
 import StepItem from "@/app/src/components/UI/stepItem";
-import { Check, Handshake, Lightbulb, SwitchCamera } from "lucide-react";
+import Icon from "@/app/src/components/UI/icon";
 import { getHomepageCases, getContactSettings } from "@/sanity/lib/queries";
 import { getDictionary } from "@/lib/i18n/dictionary";
 import { isLocale, localizedPath } from "@/lib/i18n/config";
@@ -40,21 +40,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
 
   const href = (path: string) => localizedPath(path, lang);
 
-  const carouselWords = [1, 2, 3, 4, 5, 6, 7].map((n) =>
-    t(`home.marquee.${n}`)
-  );
-
-  const overItems = [1, 2, 3, 4].map((n) => ({
-    highlight: t(`home.stats.${n}.value`),
-    description: t(`home.stats.${n}.description`),
-  }));
-
-  const processIcons = [
-    <Handshake key="1" className="stroke-white" />,
-    <Lightbulb key="2" className="stroke-white" />,
-    <SwitchCamera key="3" className="stroke-white" />,
-    <Check key="4" className="stroke-white" />,
-  ];
+  const carouselWords = t.list("home.marquee").map((item) => item.text);
+  const stats = t.list("home.stats");
+  const processSteps = t.list("home.process.steps");
 
   return (
     <div>
@@ -66,7 +54,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <h1 className="max-w-4xl text-white">
             {renderCopy(t("home.hero.title"))}
           </h1>
-          <p className="text-white/55 max-w-xl">{t("home.hero.description")}</p>
+          <p className="text-white/55 max-w-xl">
+            {renderCopy(t("home.hero.description"))}
+          </p>
           <div className="flex max-sm:flex-col lg:gap-8 gap-2 md:items-center">
             <Button
               text={t("home.hero.ctaPrimary")}
@@ -107,12 +97,12 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
               <p>{renderCopy(t("home.about.paragraph2"))}</p>
             </div>
             <div className="grid sm:grid-cols-2 grid-cols-1 gap-10 w-fit">
-              {overItems.map((item, index) => (
+              {stats.map((item, index) => (
                 <div
                   key={index}
                   className="flex flex-col border-l-2 border-red pl-4"
                 >
-                  <h3 className="text-6xl!">{item.highlight}</h3>
+                  <h3 className="text-6xl!">{item.value}</h3>
                   <p className="text-black/55">{item.description}</p>
                 </div>
               ))}
@@ -165,13 +155,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             style="dark"
           />
           <ItemGrid cols={4}>
-            {[1, 2, 3, 4].map((n) => (
+            {processSteps.map((step, index) => (
               <StepItem
-                key={n}
-                icon={processIcons[n - 1]}
-                amount={n}
-                title={t(`home.process.step${n}.title`)}
-                description={t(`home.process.step${n}.description`)}
+                key={index}
+                icon={<Icon name={step.icon} className="stroke-white" />}
+                amount={index + 1}
+                title={step.title}
+                description={step.description}
               />
             ))}
           </ItemGrid>
@@ -189,7 +179,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           fullWidth={false}
         >
           <h2>{t("home.cta.title")}</h2>
-          <p>{t("home.cta.description")}</p>
+          <p>{renderCopy(t("home.cta.description"))}</p>
           <Button
             text={t("home.cta.button")}
             type="button"

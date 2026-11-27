@@ -1,60 +1,106 @@
-import type { StructureResolver, StructureBuilder } from 'sanity/structure'
+import type {
+  DefaultDocumentNodeResolver,
+  StructureResolver,
+  StructureBuilder,
+} from 'sanity/structure'
+import { orderableDocumentListDeskItem } from '@sanity/orderable-document-list'
 // This version of @sanity/icons only exposes icons via per-icon subpaths;
 // the package root exports just `Icon` and the `icons` map.
 import { CogIcon } from '@sanity/icons/Cog'
 import { DocumentsIcon } from '@sanity/icons/Documents'
+import { DocumentIcon } from '@sanity/icons/Document'
 import { HomeIcon } from '@sanity/icons/Home'
 import { CaseIcon } from '@sanity/icons/Case'
 import { CreditCardIcon } from '@sanity/icons/CreditCard'
-import { TranslateIcon } from '@sanity/icons/Translate'
 import { EyeOpenIcon } from '@sanity/icons/EyeOpen'
+import { EditIcon } from '@sanity/icons/Edit'
+import { HelpCircleIcon } from '@sanity/icons/HelpCircle'
+import { MenuIcon } from '@sanity/icons/Menu'
+import { EnvelopeIcon } from '@sanity/icons/Envelope'
+import { SearchIcon } from '@sanity/icons/Search'
 import { SitePreview } from './components/SitePreview'
+import { HelpPane } from './components/HelpPane'
+import { pageGroups } from '../lib/i18n/translations'
 
-/**
- * Singletons are edited as a single fixed document rather than a list, so the
- * document id is pinned to the schema name. `withPreview` adds a live view of
- * the public site next to the form.
- */
-const singleton = (
-  S: StructureBuilder,
-  schemaType: string,
-  title: string,
-  withPreview = false
-) => {
-  const document = S.document().schemaType(schemaType).documentId(schemaType).title(title)
+const previewPathByType: Record<string, string> = Object.fromEntries(
+  pageGroups.filter((g) => g.previewPath).map((g) => [g.docType, g.previewPath as string])
+)
 
-  return S.listItem()
+const pageIcons: Record<string, typeof DocumentIcon> = {
+  homepage: HomeIcon,
+  menuAndFooter: MenuIcon,
+}
+
+/** Edit form plus a live preview of the matching page. */
+const editorViews = (S: StructureBuilder, schemaType: string) => {
+  const isCase = schemaType === 'case'
+  const previewPath = previewPathByType[schemaType]
+  if (!isCase && !previewPath) return [S.view.form().title('Edit').icon(EditIcon)]
+
+  return [
+    S.view.form().title('Edit').icon(EditIcon),
+    S.view
+      .component(SitePreview)
+      .options({ path: previewPath })
+      .title('Preview')
+      .icon(EyeOpenIcon),
+  ]
+}
+
+/** A document that exists exactly once; its id is pinned to the schema name. */
+const singleton = (S: StructureBuilder, schemaType: string, title: string) =>
+  S.listItem()
     .title(title)
     .id(schemaType)
     .child(
-      withPreview
-        ? document.views([
-            S.view.form().title('Edit'),
-            S.view.component(SitePreview).title('Preview').icon(EyeOpenIcon),
-          ])
-        : document
+      S.document()
+        .schemaType(schemaType)
+        .documentId(schemaType)
+        .title(title)
+        .views(editorViews(S, schemaType))
     )
-}
 
-export const structure: StructureResolver = (S) =>
+export const structure: StructureResolver = (S, context) =>
   S.list()
-    .title('Content')
+    .title('Website')
     .items([
+      S.listItem()
+        .title('Start here')
+        .id('help')
+        .icon(HelpCircleIcon)
+        .child(S.component(HelpPane).title('Start here')),
+
+      S.divider(),
+
       S.listItem()
         .title('Pages')
         .icon(DocumentsIcon)
         .child(
           S.list()
             .title('Pages')
-            .items([singleton(S, 'homepage', 'Homepage', true).icon(HomeIcon)])
+            .items(
+              pageGroups
+                .filter((g) => g.docType !== 'siteSettings')
+                .map((g) =>
+                  singleton(S, g.docType, g.title).icon(pageIcons[g.docType] ?? DocumentIcon)
+                )
+            )
         ),
 
-      singleton(S, 'translations', 'Translations', true).icon(TranslateIcon),
-
-      S.divider(),
-
-      S.documentTypeListItem('case').title('Cases').icon(CaseIcon),
-      S.documentTypeListItem('pricingPlan').title('Pricing Plans').icon(CreditCardIcon),
+      orderableDocumentListDeskItem({
+        type: 'case',
+        title: 'Cases',
+        icon: CaseIcon,
+        S,
+        context,
+      }),
+      orderableDocumentListDeskItem({
+        type: 'pricingPlan',
+        title: 'Pricing plans',
+        icon: CreditCardIcon,
+        S,
+        context,
+      }),
 
       S.divider(),
 
@@ -65,8 +111,12 @@ export const structure: StructureResolver = (S) =>
           S.list()
             .title('Settings')
             .items([
-              singleton(S, 'siteSettings', 'Site Settings'),
-              singleton(S, 'contactSettings', 'Contact Settings'),
+              singleton(S, 'contactSettings', 'Contact details & links').icon(EnvelopeIcon),
+              singleton(S, 'siteSettings', 'Google & sharing').icon(SearchIcon),
             ])
         ),
     ])
+
+/** Documents opened from a list (cases, pricing plans) get the same views. */
+export const defaultDocumentNode: DefaultDocumentNodeResolver = (S, { schemaType }) =>
+  S.document().views(editorViews(S, schemaType))

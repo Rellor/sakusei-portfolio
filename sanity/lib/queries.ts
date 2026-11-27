@@ -42,7 +42,7 @@ const CASE_PROJECTION = `
 export async function getSanityCases(locale: Locale) {
   try {
     const cases = await client.fetch(
-      `*[_type == "case"] | order(order asc) { ${CASE_PROJECTION} }`,
+      `*[_type == "case"] | order(orderRank asc, order asc) { ${CASE_PROJECTION} }`,
       { lang: locale }
     )
 
@@ -123,39 +123,16 @@ function normalizeStaticCase(c: any) {
   }
 }
 
-export const defaultSiteSettings: Record<Locale, { footerTagline: string }> = {
-  nl: {
-    footerTagline:
-      'Wanneer passie strategie ontmoet, vallen mensen op. Wij zorgen voor beide — van concept tot scherm.',
-  },
-  en: {
-    footerTagline:
-      'When passion meets strategy, people take notice. We deliver both — from concept to screen.',
-  },
-}
-
-/** Site-wide branding. Contact details live in `getContactSettings`. */
-export async function getSiteSettings(locale: Locale) {
-  const fallback = defaultSiteSettings[locale] ?? defaultSiteSettings[defaultLocale]
-
+/** The share image picked under Settings → Google & sharing, if any. */
+export async function getShareImageUrl(): Promise<string | undefined> {
   try {
-    const settings = await client.fetch(
-      `*[_type == "siteSettings"][0] {
-        ${loc('footerTagline')}
-      }`,
-      { lang: locale }
-    )
-
-    if (settings) {
-      return {
-        footerTagline: settings.footerTagline || fallback.footerTagline,
-      }
-    }
+    const image = await client.fetch(`*[_id == "siteSettings"][0].shareImage`)
+    if (!image?.asset) return undefined
+    return urlForImage(image)?.width(1200).height(630).fit('crop').auto('format').url()
   } catch (error) {
-    console.warn('Error fetching site settings from Sanity:', error)
+    console.warn('Error fetching share image from Sanity:', error)
+    return undefined
   }
-
-  return fallback
 }
 
 export const defaultContactSettings = {
@@ -277,7 +254,7 @@ export const defaultPricingPlans = [
 export async function getPricingPlans(locale: Locale) {
   try {
     const plans = await client.fetch(
-      `*[_type == "pricingPlan"] | order(order asc) {
+      `*[_type == "pricingPlan"] | order(orderRank asc, order asc) {
         _id,
         ${loc('plan')},
         ${loc('summary')},
@@ -292,6 +269,7 @@ export async function getPricingPlans(locale: Locale) {
 
     if (plans && plans.length > 0) {
       return plans.map((p: any) => ({
+        _id: p._id,
         plan: p.plan,
         summary: p.summary,
         price: p.price,

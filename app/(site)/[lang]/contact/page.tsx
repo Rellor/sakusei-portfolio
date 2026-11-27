@@ -57,7 +57,7 @@ export default async function Contact({
           <div className="max-w-3xl flex flex-col gap-2">
             <h3>{t("contact.intro.title")}</h3>
             <p className="text-white/55 max-w-xl">
-              {t("contact.intro.description")}
+              {renderCopy(t("contact.intro.description"))}
             </p>
           </div>
 

@@ -11,6 +11,7 @@ import StepItem from "@/app/src/components/UI/stepItem";
 import Button from "@/app/src/components/UI/button";
 import Link from "next/link";
 import Image from "next/image";
+import { parseCaseText, plainCaseText, resolveVideo } from "@/lib/caseContent";
 
 export async function generateStaticParams() {
   // Slugs are shared across locales, so every case is prerendered per language.
@@ -29,7 +30,7 @@ export async function generateMetadata({
   if (!caseData) return {};
   return {
     title: caseData.button.title,
-    description: caseData.brief?.description?.slice(0, 160),
+    description: plainCaseText(caseData.brief?.description ?? "", 160),
     alternates: alternatesFor(`/cases/${slug}`, lang),
   };
 }
@@ -66,44 +67,25 @@ export default async function CasePage({
   const briefDescription = caseData.brief?.description ?? "";
   const whatWeDidDescription = caseData.whatWeDid?.description ?? "";
 
-  const renderRichText = (text: string, className = "text-white/55") => {
-    const parts = text
-      .split("##")
-      .map((p) => p.trim())
-      .filter(Boolean);
-    const nodes: React.ReactNode[] = [];
-    let listItems: string[] = [];
-
-    const flushList = (key: string) => {
-      if (listItems.length > 0) {
-        nodes.push(
-          <ul key={key} className="list-disc list-inside flex flex-col gap-1">
-            {listItems.map((item, i) => (
+  const renderRichText = (text: string, className = "text-white/55") => (
+    <div className="flex flex-col gap-2 max-w-2xl">
+      {parseCaseText(text).map((block, idx) =>
+        block.type === "list" ? (
+          <ul key={idx} className="list-disc list-inside flex flex-col gap-1">
+            {block.items.map((item, i) => (
               <li key={i} className={className}>
                 {item}
               </li>
             ))}
-          </ul>,
-        );
-        listItems = [];
-      }
-    };
-
-    parts.forEach((part, idx) => {
-      if (part.startsWith("--")) {
-        listItems.push(part.slice(2).trim());
-      } else {
-        flushList(`list-${idx}`);
-        nodes.push(
+          </ul>
+        ) : (
           <p key={idx} className={`${className} max-w-2xl`}>
-            {part}
-          </p>,
-        );
-      }
-    });
-    flushList("list-end");
-    return <div className="flex flex-col gap-2 max-w-2xl">{nodes}</div>;
-  };
+            {block.text}
+          </p>
+        ),
+      )}
+    </div>
+  );
 
   const projectItems = [
     { label: t("caseDetail.meta.type"), value: caseData.project?.type },
@@ -145,12 +127,16 @@ export default async function CasePage({
     video && "url" in video && typeof video.url === "string"
       ? video.url
       : undefined;
-  const hasVideo = hasValue(videoUrl);
+  const resolvedVideo = resolveVideo(videoUrl);
+  const hasVideo = Boolean(resolvedVideo);
   const photos = "photos" in caseData ? caseData.photos : undefined;
-  const hasPhotos =
-    hasValue(photos?.main?.src) ||
-    hasValue(photos?.subs) ||
-    hasValue(photos?.bottom);
+  // Photo 1, photos 2–3 and photos 4–6, skipping empty slots.
+  const galleryPhotos = [photos?.main, ...(photos?.subs ?? []), ...(photos?.bottom ?? [])]
+    .filter((photo): photo is { src: string; focalPoint?: { x: number; y: number } } =>
+      Boolean(photo?.src),
+    )
+    .slice(0, 6);
+  const hasPhotos = galleryPhotos.length > 0;
 
   const toImageSrc = (src: string) => {
     if (!src) return "";
@@ -180,7 +166,9 @@ export default async function CasePage({
           {caseData.button.title}
         </p>
         <h1 className="text-white">{caseData.client.name}</h1>
-        {hasBrief && <p className="text-white/55">{briefDescription}</p>}
+        {hasBrief && (
+          <p className="text-white/55">{plainCaseText(briefDescription, 220)}</p>
+        )}
       </Section>
       {projectItems.length > 0 && (
         <Section
@@ -232,115 +220,20 @@ export default async function CasePage({
             <span className="w-4 h-px bg-red" />
             {t("caseDetail.gallery.label")}
           </p>
-          <div className="space-y-1 w-full">
-            {/* <div className="grid grid-cols-3 grid-rows-2 gap-1">
+          <div className="grid grid-cols-3 gap-1 w-full">
+            {galleryPhotos.map((photo, index) => (
               <Image
-                src={toImageSrc(photos?.main || "cases/placeholder-main.jpg")}
-                alt="Main photo"
-                width={800}
-                height={600}
-                sizes="(max-width: 768px) 100vw, 66vw"
-                quality={95}
-                className="bg-gray col-span-2 row-span-2 w-full h-full object-cover"
-              />
-
-              <Image
-                src={toImageSrc(
-                  photos?.subs?.[0] || "cases/placeholder-sub1.jpg",
-                )}
-                alt="Sub photo 1"
-                width={400}
-                height={400}
-                sizes="(max-width: 768px) 50vw, 22vw"
-                quality={92}
-                className="bg-gray aspect-square w-full object-cover"
-              />
-
-              <Image
-                src={toImageSrc(
-                  photos?.subs?.[1] || "cases/placeholder-sub2.jpg",
-                )}
-                alt="Sub photo 2"
-                width={400}
-                height={400}
-                sizes="(max-width: 768px) 50vw, 22vw"
-                quality={92}
-                className="bg-gray aspect-square w-full object-cover"
-              />
-            </div> */}
-
-            <div className="grid grid-cols-3 gap-1">
-              <Image
-                src={toImageSrc(photos?.main?.src || "cases/placeholder-main.jpg")}
-                alt="Bottom photo 1"
+                key={index}
+                src={toImageSrc(photo.src)}
+                alt={`${caseData.button.title} — ${index + 1}`}
                 width={400}
                 height={300}
                 sizes="(max-width: 768px) 33vw, 22vw"
                 quality={90}
                 className="bg-gray aspect-4/3 w-full object-cover"
-                style={{ objectPosition: toObjectPosition(photos?.main?.focalPoint) }}
+                style={{ objectPosition: toObjectPosition(photo.focalPoint) }}
               />
-              <Image
-                src={toImageSrc(
-                  photos?.subs?.[0]?.src || "cases/placeholder-sub1.jpg",
-                )}
-                alt="Bottom photo 2"
-                width={400}
-                height={300}
-                sizes="(max-width: 768px) 33vw, 22vw"
-                quality={90}
-                className="bg-gray aspect-4/3 w-full object-cover"
-                style={{ objectPosition: toObjectPosition(photos?.subs?.[0]?.focalPoint) }}
-              />
-              <Image
-                src={toImageSrc(
-                  photos?.subs?.[1]?.src || "cases/placeholder-sub2.jpg",
-                )}
-                alt="Bottom photo 3"
-                width={400}
-                height={300}
-                sizes="(max-width: 768px) 33vw, 22vw"
-                quality={90}
-                className="bg-gray aspect-4/3 w-full object-cover"
-                style={{ objectPosition: toObjectPosition(photos?.subs?.[1]?.focalPoint) }}
-              />
-              <Image
-                src={toImageSrc(
-                  photos?.bottom?.[0]?.src || "cases/placeholder-bottom1.jpg",
-                )}
-                alt="Bottom photo 1"
-                width={400}
-                height={300}
-                sizes="(max-width: 768px) 33vw, 22vw"
-                quality={90}
-                className="bg-gray aspect-4/3 w-full object-cover"
-                style={{ objectPosition: toObjectPosition(photos?.bottom?.[0]?.focalPoint) }}
-              />
-              <Image
-                src={toImageSrc(
-                  photos?.bottom?.[1]?.src || "cases/placeholder-bottom2.jpg",
-                )}
-                alt="Bottom photo 2"
-                width={400}
-                height={300}
-                sizes="(max-width: 768px) 33vw, 22vw"
-                quality={90}
-                className="bg-gray aspect-4/3 w-full object-cover"
-                style={{ objectPosition: toObjectPosition(photos?.bottom?.[1]?.focalPoint) }}
-              />
-              <Image
-                src={toImageSrc(
-                  photos?.bottom?.[2]?.src || "cases/placeholder-bottom3.jpg",
-                )}
-                alt="Bottom photo 3"
-                width={400}
-                height={300}
-                sizes="(max-width: 768px) 33vw, 22vw"
-                quality={90}
-                className="bg-gray aspect-4/3 w-full object-cover"
-                style={{ objectPosition: toObjectPosition(photos?.bottom?.[2]?.focalPoint) }}
-              />
-            </div>
+            ))}
           </div>
         </Section>
       )}
@@ -433,14 +326,25 @@ export default async function CasePage({
             {t("caseDetail.video.label")}
           </p>
           <div className="w-full aspect-video rounded-lg overflow-hidden border border-white/10">
-            <iframe
-              width="100%"
-              height="100%"
-              src={videoUrl}
-              title="YouTube video player"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              allowFullScreen
-            ></iframe>
+            {resolvedVideo?.kind === "file" ? (
+              <video
+                src={resolvedVideo.src}
+                controls
+                playsInline
+                preload="metadata"
+                className="w-full h-full bg-black"
+              />
+            ) : (
+              <iframe
+                width="100%"
+                height="100%"
+                src={resolvedVideo?.src}
+                title={t("caseDetail.video.label")}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              ></iframe>
+            )}
           </div>
         </Section>
       )}

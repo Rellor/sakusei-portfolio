@@ -2,7 +2,7 @@ import { defineField, defineType } from 'sanity'
 
 export const contactSettingsSchema = defineType({
   name: 'contactSettings',
-  title: 'Contact Settings',
+  title: 'Contact details & links',
   type: 'document',
   description: 'Contact details and social links used on the contact page and in the footer.',
   groups: [
@@ -16,7 +16,7 @@ export const contactSettingsSchema = defineType({
       type: 'string',
       group: 'details',
       initialValue: 'julian@sakusei-studio.com',
-      validation: (Rule) => Rule.required(),
+      validation: (Rule) => Rule.required().email().error('Fill in a valid email address.'),
     }),
     defineField({
       name: 'location',
@@ -57,15 +57,15 @@ export const contactSettingsSchema = defineType({
     }),
     defineField({
       name: 'bookingUrl',
-      title: 'Booking / Calendar URL (Koalendar)',
+      title: 'Booking calendar link (Koalendar)',
       type: 'url',
       group: 'social',
-      description: 'Used by every "Plan een gesprek" button across the site.',
+      description: 'Where every "Plan een gesprek" / red banner button on the site goes.',
       initialValue: 'https://koalendar.com/e/sakusei',
     }),
   ],
   preview: {
     select: { subtitle: 'email' },
-    prepare: ({ subtitle }) => ({ title: 'Contact Settings', subtitle }),
+    prepare: ({ subtitle }) => ({ title: 'Contact details & links', subtitle }),
   },
 })

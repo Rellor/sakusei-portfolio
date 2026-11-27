@@ -36,10 +36,10 @@ export default async function ProcessAndPricing({
     getContactSettings(lang),
   ]);
 
-  const steps = [1, 2, 3, 4, 5].map((n) => ({
-    step: t(`pricing.steps.${n}.step`),
-    title: t(`pricing.steps.${n}.title`),
-    description: t(`pricing.steps.${n}.description`),
+  const steps = t.list("pricing.steps").map((step, index) => ({
+    step: t("pricing.steps.label", { n: String(index + 1).padStart(2, "0") }),
+    title: step.title,
+    description: step.description,
   }));
 
   return (
@@ -58,7 +58,7 @@ export default async function ProcessAndPricing({
               {renderCopy(t("pricing.hero.title"))}
             </h1>
             <p className="text-white/55 max-w-xl">
-              {t("pricing.hero.description")}
+              {renderCopy(t("pricing.hero.description"))}
             </p>
           </div>
         </div>
@@ -94,13 +94,13 @@ export default async function ProcessAndPricing({
               noLine={false}
             />
             <p className="text-white/55 max-w-xl">
-              {t("pricing.plans.description")}
+              {renderCopy(t("pricing.plans.description"))}
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
-            {pricingPlans.map((plan: any) => (
+            {pricingPlans.map((plan: any, index: number) => (
               <PriceItem
-                key={plan.plan}
+                key={plan._id ?? index}
                 {...plan}
                 ctaText={t("pricing.card.button")}
                 ctaHref={localizedPath("/contact", lang)}
@@ -115,7 +115,7 @@ export default async function ProcessAndPricing({
           fullWidth={false}
         >
           <h2>{t("pricing.cta.title")}</h2>
-          <p>{t("pricing.cta.description")}</p>
+          <p>{renderCopy(t("pricing.cta.description"))}</p>
           <Button
             text={t("pricing.cta.button")}
             type="button"
