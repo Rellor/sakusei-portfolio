@@ -443,7 +443,7 @@ function CtaBlock({ block, ctx }: { block: Block; ctx: Ctx }) {
   const button = buttonHref(block.button, ctx);
   return (
     <Section
-      className="text-white flex-col flex gap-8 md:items-center"
+      className={`text-white flex-col flex gap-8 ${block.align === "left" ? "" : "md:items-center"}`}
       background="red"
       fullWidth={false}
       noTopPadding={ctx.joinsPrevious}

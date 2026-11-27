@@ -16,11 +16,12 @@
  *
  * Usage:
  *   node --env-file=.env.local scripts/sync-page-content.mjs --dry-run
+ *   node --env-file=.env.local scripts/sync-page-content.mjs --dry-run --out=changes.json   (save the changes it would make)
  *   node --env-file=.env.local scripts/sync-page-content.mjs
  *   node --env-file=.env.local scripts/sync-page-content.mjs --delete-old   (also removes the old Translations document)
  */
 import { randomUUID } from 'node:crypto'
-import { createReadStream, existsSync } from 'node:fs'
+import { createReadStream, existsSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { createClient } from '@sanity/client'
 import { LexoRank } from 'lexorank'
@@ -34,6 +35,7 @@ import {
 
 const DRY_RUN = process.argv.includes('--dry-run')
 const DELETE_OLD = process.argv.includes('--delete-old')
+const OUT = process.argv.find((a) => a.startsWith('--out='))?.slice('--out='.length)
 
 const token = process.env.SANITY_API_WRITE_TOKEN
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID || 'uqk11vy9'
@@ -367,6 +369,10 @@ async function run() {
   console.log(`\nShared text: ${filledCount} field(s) filled, ${keptCount} already filled in and kept.`)
   console.log(`Images to upload: ${uploadedAssets.size}`)
 
+  if (OUT) {
+    writeFileSync(OUT, JSON.stringify(tx.serialize(), null, 2))
+    console.log(`Changes saved to ${OUT}`)
+  }
   if (DRY_RUN) {
     console.log('Dry run: no changes written.')
     return

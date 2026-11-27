@@ -53,7 +53,15 @@ export const homepageSchema = defineType({
   type: 'document',
   icon: HomeIcon,
   groups,
-  fields: [sectionsField, ...seoFields],
+  fields: [
+    sectionsField,
+    {
+      ...seoFields[0],
+      description:
+        'Leave empty to use the site name from Settings → Google & sharing. If filled in, " | Sakusei Studio" is added after it.',
+    },
+    seoFields[1],
+  ],
   preview: { prepare: () => ({ title: 'Homepage', subtitle: '/' }) },
 })
 

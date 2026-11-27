@@ -430,7 +430,25 @@ export const ctaBlock = block({
   title: 'Red banner',
   description: 'A red block with a heading, short text and a white button.',
   icon: BlockContentIcon,
-  fields: [headingField(), textField(), buttonField('button', 'Button')],
+  fields: [
+    headingField(),
+    textField(),
+    buttonField('button', 'Button'),
+    defineField({
+      name: 'align',
+      title: 'Alignment',
+      type: 'string',
+      initialValue: 'center',
+      options: {
+        list: [
+          { title: 'Centred', value: 'center' },
+          { title: 'Left', value: 'left' },
+        ],
+        layout: 'radio',
+        direction: 'horizontal',
+      },
+    }),
+  ],
 })
 
 export const textBlock = block({

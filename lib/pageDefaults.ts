@@ -33,11 +33,17 @@ const image = (src: string, alt: LocaleText) => ({ _type: 'image', src, alt })
 const words = (pairs: [string, string][]) =>
   pairs.map(([nl, en]) => ({ _type: 'wordItem', text: ls(nl, en) }))
 
-const cta = (heading: LocaleText, text: LocaleText, label: LocaleText): RawBlock => ({
+const cta = (
+  heading: LocaleText,
+  text: LocaleText,
+  label: LocaleText,
+  align: 'center' | 'left' = 'center'
+): RawBlock => ({
   _type: 'ctaBlock',
   heading,
   text,
   button: button(label, BOOKING),
+  align,
 })
 
 const compactHero = (label: LocaleText, heading: LocaleText, text?: LocaleText): RawBlock => ({
@@ -96,7 +102,8 @@ export const homepageDefault: DefaultPage = {
   id: 'homepage',
   path: '/',
   title: 'Homepage',
-  seoTitle: ls('Home'),
+  // Empty: the homepage uses the site name from "Google & sharing".
+  seoTitle: ls(''),
   seoDescription: lt(
     'Sakusei vertaalt de identiteit en het verhaal van uw bedrijf naar cinematische videocontent die raakt, blijft hangen en vertrouwen opbouwt.',
     'Sakusei turns your company identity and story into cinematic video content that resonates, sticks and builds trust.'
@@ -348,7 +355,8 @@ export const pageDefaults: DefaultPage[] = [
           'Een uniek verhaal vraagt soms om een unieke aanpak. Niet ieder merk past in een standaard pakket. Daarom ontwikkelen wij ook maatwerkconcepten voor campagnes, employer branding, events, documentaires en doorlopende contentproducties.',
           'A unique story sometimes calls for a unique approach. Not every brand fits a standard package. That is why we also develop custom concepts for campaigns, employer branding, events, documentaries and ongoing content production.'
         ),
-        ls('Bespreek uw project', 'Discuss your project')
+        ls('Bespreek uw project', 'Discuss your project'),
+        'left'
       ),
     ],
   },
