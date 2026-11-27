@@ -1,5 +1,6 @@
 import { client } from './client'
 import { urlForImage, getHotspot } from './image'
+import { readLocalized } from './translations'
 import { detailedCases } from '../../data/cases'
 import { defaultLocale, type Locale } from '../../lib/i18n/config'
 
@@ -25,6 +26,7 @@ const CASE_PROJECTION = `
   ${loc('briefDescription')},
   ${loc('whatWeDidTitle')},
   ${loc('whatWeDidDescription')},
+  gallery,
   mainPhoto,
   subPhotos,
   bottomPhotos,
@@ -50,7 +52,7 @@ export async function getSanityCases(locale: Locale) {
       return null
     }
 
-    return cases.map((c: any) => transformSanityCase(c))
+    return cases.map((c: any) => transformSanityCase(c, locale))
   } catch (error) {
     console.warn('Error fetching from Sanity, falling back to static cases:', error)
     return null
@@ -65,7 +67,7 @@ export async function getSanityCaseBySlug(slug: string, locale: Locale) {
     )
 
     if (!c) return null
-    return transformSanityCase(c)
+    return transformSanityCase(c, locale)
   } catch (error) {
     console.warn(`Error fetching case '${slug}' from Sanity:`, error)
     return null
@@ -90,7 +92,7 @@ export async function getHomepageCases(locale: Locale) {
     )
 
     if (homepage?.selectedCases && homepage.selectedCases.length > 0) {
-      return homepage.selectedCases.map((c: any) => transformSanityCase(c))
+      return homepage.selectedCases.map((c: any) => transformSanityCase(c, locale))
     }
   } catch (error) {
     console.warn('Error fetching selected cases from Sanity:', error)
@@ -108,18 +110,15 @@ export async function getCaseBySlug(slug: string, locale: Locale) {
   return staticCase ? normalizeStaticCase(staticCase) : null
 }
 
-// Static fallback cases store photos as plain path strings; wrap them so they
-// match the {src, focalPoint} shape produced from Sanity's hotspot data.
+// Static fallback cases store photos as plain path strings; turn them into the
+// same gallery shape produced from Sanity.
 function normalizeStaticCase(c: any) {
-  const toImage = (src: unknown): ImageWithFocalPoint =>
-    typeof src === 'string' ? { src, focalPoint: undefined } : (src as ImageWithFocalPoint)
+  const paths: unknown[] = [c.photos?.main, ...(c.photos?.subs || []), ...(c.photos?.bottom || [])]
   return {
     ...c,
-    photos: {
-      main: toImage(c.photos?.main),
-      subs: (c.photos?.subs || []).map(toImage),
-      bottom: (c.photos?.bottom || []).map(toImage),
-    },
+    gallery: paths
+      .filter((src): src is string => typeof src === 'string' && src !== '')
+      .map((src) => ({ src, focalPoint: undefined, alt: '' })),
   }
 }
 
@@ -298,13 +297,18 @@ function resolveImgWithFocalPoint(img: any): ImageWithFocalPoint {
   return { src: resolveImg(img), focalPoint: getHotspot(img) }
 }
 
-function transformSanityCase(c: any) {
-  const cardImg =
-    resolveImg(c.cardImage) ||
-    resolveImg(c.mainPhoto) ||
-    (c.subPhotos?.[0] ? resolveImg(c.subPhotos[0]) : '')
-  const cardFocalPoint =
-    getHotspot(c.cardImage) || getHotspot(c.mainPhoto) || getHotspot(c.subPhotos?.[0])
+function transformSanityCase(c: any, locale: Locale) {
+  // "Photos" replaces the old fixed slots; fall back to them until migrated.
+  const galleryRaw: any[] =
+    Array.isArray(c.gallery) && c.gallery.length
+      ? c.gallery
+      : [c.mainPhoto, ...(c.subPhotos || []), ...(c.bottomPhotos || [])].filter(Boolean)
+  const gallery = galleryRaw
+    .map((img) => ({ ...resolveImgWithFocalPoint(img), alt: readLocalized(img?.alt, locale) }))
+    .filter((p) => p.src)
+
+  const cardImg = resolveImg(c.cardImage) || gallery[0]?.src || ''
+  const cardFocalPoint = getHotspot(c.cardImage) || gallery[0]?.focalPoint
 
   return {
     button: {
@@ -330,15 +334,7 @@ function transformSanityCase(c: any) {
       title: c.whatWeDidTitle || '',
       description: c.whatWeDidDescription || '',
     },
-    photos: {
-      main: resolveImgWithFocalPoint(c.mainPhoto),
-      subs: (c.subPhotos || [])
-        .map((img: any) => resolveImgWithFocalPoint(img))
-        .filter((p: ImageWithFocalPoint) => p.src),
-      bottom: (c.bottomPhotos || [])
-        .map((img: any) => resolveImgWithFocalPoint(img))
-        .filter((p: ImageWithFocalPoint) => p.src),
-    },
+    gallery,
     video: c.videoUrl ? { url: c.videoUrl } : undefined,
     process: c.process || [],
     effect: c.effect || [],

@@ -129,13 +129,10 @@ export default async function CasePage({
       : undefined;
   const resolvedVideo = resolveVideo(videoUrl);
   const hasVideo = Boolean(resolvedVideo);
-  const photos = "photos" in caseData ? caseData.photos : undefined;
-  // Photo 1, photos 2–3 and photos 4–6, skipping empty slots.
-  const galleryPhotos = [photos?.main, ...(photos?.subs ?? []), ...(photos?.bottom ?? [])]
-    .filter((photo): photo is { src: string; focalPoint?: { x: number; y: number } } =>
-      Boolean(photo?.src),
-    )
-    .slice(0, 6);
+  type GalleryPhoto = { src: string; alt?: string; focalPoint?: { x: number; y: number } };
+  const galleryPhotos: GalleryPhoto[] = (
+    "gallery" in caseData && Array.isArray(caseData.gallery) ? caseData.gallery : []
+  ).filter((photo: GalleryPhoto) => Boolean(photo?.src));
   const hasPhotos = galleryPhotos.length > 0;
 
   const toImageSrc = (src: string) => {
@@ -225,7 +222,7 @@ export default async function CasePage({
               <Image
                 key={index}
                 src={toImageSrc(photo.src)}
-                alt={`${caseData.button.title} — ${index + 1}`}
+                alt={photo.alt || `${caseData.button.title} — ${index + 1}`}
                 width={400}
                 height={300}
                 sizes="(max-width: 768px) 33vw, 22vw"

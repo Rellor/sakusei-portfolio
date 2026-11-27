@@ -53,12 +53,40 @@ export type ListEntry = {
   items: ListItem[]
 }
 
-export type Entry = TextEntry | ListEntry
+/** Where a button goes. Pages are site paths without the language prefix. */
+export type LinkValue =
+  | { kind: 'page'; page: string }
+  | { kind: 'booking' }
+  | { kind: 'email' }
+  | { kind: 'url'; url: string }
+
+/** A button destination the editor can change. */
+export type LinkEntry = {
+  kind: 'link'
+  key: string
+  label: string
+  help?: string
+  link: LinkValue
+}
+
+/** An uploadable image. An empty `src` default means "use the built-in artwork". */
+export type ImageEntry = {
+  kind: 'image'
+  key: string
+  label: string
+  help?: string
+  src: string
+  alt: LocalizedValue
+}
+
+export type Entry = TextEntry | ListEntry | LinkEntry | ImageEntry
 
 export type PageSection = {
   name: string
   title: string
   help?: string
+  /** Adds a "Show this section" switch for the editor. */
+  hideable?: boolean
   entries: Entry[]
 }
 
@@ -73,6 +101,28 @@ export type PageGroup = {
 }
 
 const isList = (entry: Entry): entry is ListEntry => entry.kind === 'list'
+const isLink = (entry: Entry): entry is LinkEntry => entry.kind === 'link'
+const isImage = (entry: Entry): entry is ImageEntry => entry.kind === 'image'
+const isText = (entry: Entry): entry is TextEntry => !entry.kind || entry.kind === 'text'
+
+/** The pages a button can link to. */
+export const sitePages = [
+  { title: 'Homepage', value: '/' },
+  { title: 'Cases', value: '/cases' },
+  { title: 'Process & pricing', value: '/process-and-pricing' },
+  { title: 'About us', value: '/about' },
+  { title: 'Contact', value: '/contact' },
+]
+
+const page = (path: string): LinkValue => ({ kind: 'page', page: path })
+const BOOKING: LinkValue = { kind: 'booking' }
+
+const buttonLink = (key: string, link: LinkValue, label = 'Button goes to'): LinkEntry => ({
+  kind: 'link',
+  key,
+  label,
+  link,
+})
 
 const meta = (prefix: string, nl: LocalizedValue, description: LocalizedValue): PageSection => ({
   name: 'seo',
@@ -98,11 +148,13 @@ const closingBanner = (
 ): PageSection => ({
   name: 'cta',
   title: 'Red banner at the bottom',
-  help: 'The red block at the end of the page. The button opens the booking calendar (set under Settings → Contact details).',
+  help: 'The red block at the end of the page.',
+  hideable: true,
   entries: [
     { key: `${prefix}.cta.title`, label: 'Heading', ...title },
     { key: `${prefix}.cta.description`, label: 'Text', multiline: true, ...description },
     { key: `${prefix}.cta.button`, label: 'Button text', ...button },
+    buttonLink(`${prefix}.cta.link`, BOOKING),
   ],
 })
 
@@ -135,14 +187,25 @@ export const pageGroups: PageGroup[] = [
             nl: 'Sakusei vertaalt de identiteit en het verhaal van uw bedrijf naar cinematische videocontent die raakt, blijft hangen en vertrouwen opbouwt.',
             en: 'Sakusei turns your company identity and story into cinematic video content that resonates, sticks and builds trust.',
           },
-          { key: 'home.hero.ctaPrimary', label: 'Red button (goes to contact page)', nl: 'Plan een gesprek', en: 'Book a call' },
-          { key: 'home.hero.ctaSecondary', label: 'Text link (goes to cases)', nl: 'Bekijk cases', en: 'View cases' },
+          { key: 'home.hero.ctaPrimary', label: 'Red button text', nl: 'Plan een gesprek', en: 'Book a call' },
+          buttonLink('home.hero.ctaPrimaryLink', page('/contact'), 'Red button goes to'),
+          { key: 'home.hero.ctaSecondary', label: 'Text link text', nl: 'Bekijk cases', en: 'View cases' },
+          buttonLink('home.hero.ctaSecondaryLink', page('/cases'), 'Text link goes to'),
+          {
+            kind: 'image',
+            key: 'home.hero.watermark',
+            label: 'Faint background artwork',
+            help: 'The large, almost transparent logo on the right. A transparent PNG or SVG works best.',
+            src: '/visual.svg',
+            alt: { nl: '', en: '' },
+          },
         ],
       },
       {
         name: 'marquee',
         title: 'Scrolling red banner',
         help: 'The words that slide past under the top block.',
+        hideable: true,
         entries: [
           {
             kind: 'list',
@@ -165,6 +228,7 @@ export const pageGroups: PageGroup[] = [
       {
         name: 'about',
         title: 'About Sakusei',
+        hideable: true,
         entries: [
           { key: 'home.about.subtitle', label: 'Small red label', nl: 'Over Sakusei', en: 'About Sakusei' },
           {
@@ -205,22 +269,26 @@ export const pageGroups: PageGroup[] = [
               { value: { nl: '↑3×', en: '↑3×' }, description: { nl: 'Gemiddelde conversie groei', en: 'Average conversion growth' } },
             ],
           },
-          { key: 'home.about.cta', label: 'Button text (goes to about page)', nl: 'Leer ons kennen', en: 'Get to know us' },
+          { key: 'home.about.cta', label: 'Button text', nl: 'Leer ons kennen', en: 'Get to know us' },
+          buttonLink('home.about.link', page('/about')),
         ],
       },
       {
         name: 'cases',
         title: 'Selected cases',
         help: 'The black block with case photos.',
+        hideable: true,
         entries: [
           { key: 'home.cases.subtitle', label: 'Small red label', nl: 'Ons werk', en: 'Our work' },
           { key: 'home.cases.title', label: 'Heading', nl: 'Geselecteerde cases', en: 'Selected cases' },
-          { key: 'home.cases.link', label: 'Link text (goes to all cases)', nl: 'Alle cases', en: 'All cases' },
+          { key: 'home.cases.link', label: 'Link text', nl: 'Alle cases', en: 'All cases' },
+          buttonLink('home.cases.linkTarget', page('/cases'), 'Link goes to'),
         ],
       },
       {
         name: 'process',
         title: 'How it works',
+        hideable: true,
         entries: [
           { key: 'home.process.subtitle', label: 'Small red label', nl: 'Hoe het werkt', en: 'How it works' },
           { key: 'home.process.title', label: 'Heading', nl: 'Van idee tot impact.', en: 'From idea to impact.' },
@@ -272,10 +340,11 @@ export const pageGroups: PageGroup[] = [
           },
           {
             key: 'home.process.cta',
-            label: 'Button text (goes to process & pricing)',
+            label: 'Button text',
             nl: 'Bekijk volledig proces & prijzen',
             en: 'See the full process & pricing',
           },
+          buttonLink('home.process.link', page('/process-and-pricing')),
         ],
       },
       closingBanner(
@@ -327,6 +396,7 @@ export const pageGroups: PageGroup[] = [
       {
         name: 'values',
         title: 'Our values',
+        hideable: true,
         entries: [
           { key: 'about.values.subtitle', label: 'Small red label', nl: 'Onze waarden', en: 'Our values' },
           { key: 'about.values.title', label: 'Heading', nl: 'Wat ons drijft.', en: 'What drives us.' },
@@ -382,6 +452,7 @@ export const pageGroups: PageGroup[] = [
         name: 'enso',
         title: 'The Enso story',
         help: 'The black block with the camera lens and Enso cards.',
+        hideable: true,
         entries: [
           { key: 'about.enso.subtitle', label: 'Small red label', nl: 'Japanse filosofie', en: 'Japanese philosophy' },
           { key: 'about.enso.title', label: 'Heading', nl: 'De Enso achter Sakusei', en: 'The Enso behind Sakusei' },
@@ -399,6 +470,14 @@ export const pageGroups: PageGroup[] = [
             nl: 'Onze cameralens vormt de andere helft van wie wij zijn: vakmanschap, kerndienstverlening en passie voor het vak. Samen vertellen ze het verhaal van Sakusei Studio.',
             en: 'Our camera lens forms the other half of who we are: craftsmanship, core service and a passion for the craft. Together they tell the story of Sakusei Studio.',
           },
+          {
+            kind: 'image',
+            key: 'about.lens.image',
+            label: 'Grey card: icon',
+            help: 'A white icon on a transparent background works best (SVG or PNG).',
+            src: '/cameraLens.svg',
+            alt: { nl: 'Cameralens', en: 'Camera lens' },
+          },
           { key: 'about.lens.title', label: 'Grey card: title', nl: 'Cameralens', en: 'Camera lens' },
           {
             kind: 'list',
@@ -412,6 +491,14 @@ export const pageGroups: PageGroup[] = [
               ['Vakmanschap', 'Craftsmanship'],
               ['Passie', 'Passion'],
             ]),
+          },
+          {
+            kind: 'image',
+            key: 'about.enso.image',
+            label: 'Red card: icon',
+            help: 'A white icon on a transparent background works best (SVG or PNG).',
+            src: '/ensoIcon.svg',
+            alt: { nl: 'Enso', en: 'Enso' },
           },
           { key: 'about.enso.cardTitle', label: 'Red card: title', nl: 'Enso (円相)', en: 'Enso (円相)' },
           {
@@ -578,6 +665,7 @@ export const pageGroups: PageGroup[] = [
       {
         name: 'process',
         title: 'Our process (timeline)',
+        hideable: true,
         entries: [
           { key: 'pricing.process.subtitle', label: 'Small red label', nl: 'Ons werkproces', en: 'Our process' },
           { key: 'pricing.process.title', label: 'Heading', nl: 'Van gesprek tot scherm.', en: 'From conversation to screen.' },
@@ -642,6 +730,7 @@ export const pageGroups: PageGroup[] = [
         name: 'plans',
         title: 'Packages',
         help: 'The heading above the price cards. The cards themselves are under "Pricing plans" in the main menu.',
+        hideable: true,
         entries: [
           { key: 'pricing.plans.subtitle', label: 'Small red label', nl: 'Transparante prijzen', en: 'Transparent pricing' },
           { key: 'pricing.plans.title', label: 'Heading', nl: 'KIES UW PAKKET', en: 'CHOOSE YOUR PACKAGE' },
@@ -654,10 +743,11 @@ export const pageGroups: PageGroup[] = [
           },
           {
             key: 'pricing.card.button',
-            label: 'Button on each price card (goes to contact page)',
+            label: 'Button text on each price card',
             nl: 'Plan een kennismaking',
             en: 'Book an intro call',
           },
+          buttonLink('pricing.card.link', page('/contact'), 'Price card buttons go to'),
         ],
       },
       closingBanner(
@@ -716,7 +806,8 @@ export const pageGroups: PageGroup[] = [
           { key: 'contact.label.location', label: 'Label above location', nl: 'Locatie', en: 'Location' },
           { key: 'contact.label.responseTime', label: 'Label above response time', nl: 'Responstijd', en: 'Response time' },
           { key: 'contact.label.social', label: 'Label above social links', nl: 'Sociale media', en: 'Social media' },
-          { key: 'contact.cta.button', label: 'Booking button', nl: 'Plan een gesprek', en: 'Book a call' },
+          { key: 'contact.cta.button', label: 'Button text', nl: 'Plan een gesprek', en: 'Book a call' },
+          buttonLink('contact.cta.link', BOOKING),
         ],
       },
       meta(
@@ -755,8 +846,16 @@ export const pageGroups: PageGroup[] = [
             nl: 'De pagina die u zoekt bestaat niet (meer) of is verplaatst. Geen zorgen, de rest van de film staat nog gewoon klaar.',
             en: "The page you're looking for doesn't exist or has moved. No worries, the rest of the film is still ready to roll.",
           },
-          { key: 'notFound.cta.home', label: 'Red button (goes to homepage)', nl: 'Terug naar home', en: 'Back to home' },
-          { key: 'notFound.cta.cases', label: 'Text link (goes to cases)', nl: 'Bekijk cases', en: 'View cases' },
+          { key: 'notFound.cta.home', label: 'Red button text', nl: 'Terug naar home', en: 'Back to home' },
+          buttonLink('notFound.cta.homeLink', page('/'), 'Red button goes to'),
+          { key: 'notFound.cta.cases', label: 'Text link text', nl: 'Bekijk cases', en: 'View cases' },
+          buttonLink('notFound.cta.casesLink', page('/cases'), 'Text link goes to'),
+          {
+            key: 'notFound.bigNumber',
+            label: 'Large outlined number in the background',
+            nl: '404',
+            en: '404',
+          },
         ],
       },
     ],
@@ -772,17 +871,35 @@ export const pageGroups: PageGroup[] = [
         name: 'menu',
         title: 'Menu',
         entries: [
+          {
+            kind: 'image',
+            key: 'nav.logo',
+            label: 'Logo',
+            help: 'Shown on a dark background, so use a light logo. SVG or transparent PNG.',
+            src: '/fullLogoLight.svg',
+            alt: { nl: 'Sakusei Studio', en: 'Sakusei Studio' },
+          },
           { key: 'nav.home', label: 'Home link', nl: 'Home', en: 'Home' },
           { key: 'nav.cases', label: 'Cases link', nl: 'Cases', en: 'Cases' },
           { key: 'nav.processPricing', label: 'Process & pricing link', nl: 'Proces & prijzen', en: 'Process & pricing' },
           { key: 'nav.about', label: 'About link', nl: 'Over ons', en: 'About us' },
           { key: 'nav.contact', label: 'Contact button', nl: 'Contact', en: 'Contact' },
+          { key: 'nav.lang.nl', label: 'Language switcher: Dutch', nl: 'NL', en: 'NL' },
+          { key: 'nav.lang.en', label: 'Language switcher: English', nl: 'EN', en: 'EN' },
         ],
       },
       {
         name: 'footer',
         title: 'Footer',
         entries: [
+          {
+            kind: 'image',
+            key: 'footer.brandLogo',
+            label: 'Logo above the short line',
+            help: 'Leave empty to show the built-in Enso mark with "sakusei". Use a light logo.',
+            src: '',
+            alt: { nl: 'Sakusei', en: 'Sakusei' },
+          },
           {
             key: 'footer.tagline',
             label: 'Short line under the logo',
@@ -806,12 +923,21 @@ export const pageGroups: PageGroup[] = [
             ]),
           },
           { key: 'footer.contact', label: 'Column heading: contact', nl: 'Contact', en: 'Contact' },
+          { key: 'social.instagram', label: 'Instagram link text', nl: 'Instagram', en: 'Instagram' },
+          { key: 'social.linkedin', label: 'LinkedIn link text', nl: 'LinkedIn', en: 'LinkedIn' },
           {
             key: 'footer.copyright',
             label: 'Copyright line',
             help: '{year} is replaced with the current year — leave it in.',
             nl: '© {year} Sakusei Studio. Alle rechten voorbehouden.',
             en: '© {year} Sakusei Studio. All rights reserved.',
+          },
+          {
+            kind: 'image',
+            key: 'footer.bottomLogo',
+            label: 'Small logo in the bottom corner',
+            src: '/textLogoLight.svg',
+            alt: { nl: 'Sakusei', en: 'Sakusei' },
           },
         ],
       },
@@ -846,35 +972,52 @@ export const pageGroups: PageGroup[] = [
             nl: 'Sakusei Studio — Videoproductie & Marketing Purmerend',
             en: 'Sakusei Studio — Video Production & Marketing Purmerend',
           },
+          {
+            key: 'site.titleSuffix',
+            label: 'Name after each page title',
+            help: 'Added after every page title in the browser tab and Google, e.g. "Cases | Sakusei Studio".',
+            nl: 'Sakusei Studio',
+            en: 'Sakusei Studio',
+          },
         ],
       },
     ],
   },
 ]
 
-/** Every text entry by key. */
-export const translationEntries: Record<string, TextEntry> = Object.fromEntries(
-  pageGroups.flatMap((g) =>
-    g.sections.flatMap((s) => s.entries.filter((e): e is TextEntry => !isList(e)).map((e) => [e.key, e]))
+const entriesOf = <T extends Entry>(guard: (e: Entry) => e is T): Record<string, T> =>
+  Object.fromEntries(
+    pageGroups.flatMap((g) => g.sections.flatMap((s) => s.entries.filter(guard).map((e) => [e.key, e])))
   )
+
+/** Every entry by key, per kind. */
+export const translationEntries = entriesOf(isText)
+export const listEntries = entriesOf(isList)
+export const linkEntries = entriesOf(isLink)
+export const imageEntries = entriesOf(isImage)
+
+/** Every section with a "Show this section" switch, as `docType.section`. */
+export const hideableSections = pageGroups.flatMap((g) =>
+  g.sections.filter((s) => s.hideable).map((s) => ({ docType: g.docType, section: s.name }))
 )
 
-/** Every list entry by key. */
-export const listEntries: Record<string, ListEntry> = Object.fromEntries(
-  pageGroups.flatMap((g) => g.sections.flatMap((s) => s.entries.filter(isList).map((e) => [e.key, e])))
-)
+export { isList, isLink, isImage, isText }
 
-export { isList }
+/** Field holding the "Show this section" switch. */
+export function visibilityFieldName(docType: string, section: string): string {
+  return `show_${docType}_${section}`
+}
 
 /**
  * Sanity field names cannot contain dots, so `home.hero.title` is stored as
  * `home_hero_title`. List entries get a `_list` suffix so a list and a text can
  * share a key prefix (`footer.services` heading vs. `footer.services` list).
  */
-export function fieldNameForKey(key: string, list = false): string {
-  return key.replace(/\./g, '_') + (list ? '_list' : '')
+export function fieldNameForKey(key: string, kind: Entry['kind'] = 'text'): string {
+  const suffix = kind === 'list' ? '_list' : kind === 'link' ? '_link' : kind === 'image' ? '_image' : ''
+  return key.replace(/\./g, '_') + suffix
 }
 
 export function fieldNameForEntry(entry: Entry): string {
-  return fieldNameForKey(entry.key, isList(entry))
+  return fieldNameForKey(entry.key, entry.kind)
 }

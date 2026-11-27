@@ -5,7 +5,6 @@ import { usePathname } from "next/navigation";
 import {
   locales,
   localeNames,
-  localeShortNames,
   localizedPath,
   stripLocale,
   type Locale,
@@ -14,12 +13,15 @@ import {
 type LanguageSwitcherProps = {
   locale: Locale;
   label: string;
+  /** Short labels such as "NL" / "EN", editable in the CMS. */
+  shortNames: Record<Locale, string>;
   className?: string;
 };
 
 export default function LanguageSwitcher({
   locale,
   label,
+  shortNames,
   className,
 }: LanguageSwitcherProps) {
   // On the server this is the internal path (/nl/cases); in the browser it is
@@ -44,7 +46,7 @@ export default function LanguageSwitcher({
               code === locale ? "text-white" : "text-white/40 hover:text-white"
             }`}
           >
-            {localeShortNames[code]}
+            {shortNames[code]}
           </Link>
         </span>
       ))}

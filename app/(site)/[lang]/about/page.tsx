@@ -12,6 +12,7 @@ import { getDictionary } from "@/lib/i18n/dictionary";
 import { isLocale } from "@/lib/i18n/config";
 import { renderCopy, plainCopy } from "@/lib/i18n/copy";
 import { alternatesFor } from "@/lib/i18n/metadata";
+import { resolveLink } from "@/lib/links";
 
 export async function generateMetadata({
   params,
@@ -33,6 +34,9 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
   const t = await getDictionary(lang);
   const contact = await getContactSettings(lang);
 
+  const show = (section: string) => t.visible("aboutPage", section);
+  const lensImage = t.image("about.lens.image");
+  const ensoImage = t.image("about.enso.image");
   const values = t.list("about.values");
   const lensTags = t.list("about.lens.tags").map((item) => item.text);
   const ensoTags = t.list("about.enso.tags").map((item) => item.text);
@@ -69,6 +73,7 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
             </p>
           </div>
         </div>
+        {show("values") && (
         <Section
           background="light"
           fullWidth={false}
@@ -93,7 +98,9 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
             ))}
           </ItemGrid>
         </Section>
+        )}
 
+        {show("enso") && (
         <Section
           background="dark"
           fullWidth={false}
@@ -117,8 +124,8 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
           <ItemGrid cols={2}>
             <div className="bg-gray flex flex-col md:p-16 p-8 items-center">
               <Image
-                src="/cameraLens.svg"
-                alt="camera lens"
+                src={lensImage.src}
+                alt={lensImage.alt}
                 width={100}
                 height={100}
                 className="pb-4"
@@ -130,8 +137,8 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
             </div>
             <div className="bg-red flex flex-col md:p-16 p-8 items-center">
               <Image
-                src="/ensoIcon.svg"
-                alt="enso"
+                src={ensoImage.src}
+                alt={ensoImage.alt}
                 width={100}
                 height={100}
                 className="pb-4"
@@ -143,6 +150,8 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
             </div>
           </ItemGrid>
         </Section>
+        )}
+        {show("cta") && (
         <Section
           className="text-white flex-col flex gap-8 md:items-center"
           background="red"
@@ -153,11 +162,12 @@ export default async function About({ params }: PageProps<"/[lang]/about">) {
           <Button
             text={t("about.cta.button")}
             type="button"
-            href={contact.bookingUrl}
+            href={resolveLink(t.link("about.cta.link"), lang, contact)}
             color="light"
             className="max-md:w-full max-md:justify-center"
           />
         </Section>
+        )}
       </div>
     </div>
   );

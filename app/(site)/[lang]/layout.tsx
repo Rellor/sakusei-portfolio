@@ -47,11 +47,11 @@ export async function generateMetadata({
     metadataBase: new URL(siteUrl),
     title: {
       default: siteTitle,
-      template: "%s | Sakusei Studio",
+      template: `%s | ${plainCopy(t("site.titleSuffix"))}`,
     },
     description: plainCopy(t("home.meta.description")),
     openGraph: {
-      siteName: "Sakusei Studio",
+      siteName: plainCopy(t("site.titleSuffix")),
       title: siteTitle,
       locale: lang === "nl" ? "nl_NL" : "en_GB",
       type: "website",
@@ -78,7 +78,9 @@ export default async function RootLayout({
     openMenu: t("nav.openMenu"),
     closeMenu: t("nav.closeMenu"),
     languageLabel: t("nav.languageLabel"),
+    languageShortNames: { nl: t("nav.lang.nl"), en: t("nav.lang.en") },
   };
+  const logo = t.image("nav.logo");
 
   return (
     <html
@@ -87,8 +89,8 @@ export default async function RootLayout({
     >
       <body className="min-h-full max-w-screen overflow-x-hidden flex flex-col bg-cream">
         <header>
-          <Navigation locale={lang} labels={navLabels} />
-          <MobileNavigation locale={lang} labels={navLabels} />
+          <Navigation locale={lang} labels={navLabels} logo={logo} />
+          <MobileNavigation locale={lang} labels={navLabels} logo={logo} />
         </header>
         <main>
           <div>{children}</div>

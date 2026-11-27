@@ -2,10 +2,14 @@ import { defineArrayMember, defineField, defineType, type FieldDefinition } from
 import {
   pageGroups,
   fieldNameForEntry,
-  isList,
+  visibilityFieldName,
   type Entry,
+  type ImageEntry,
+  type LinkEntry,
+  type ListEntry,
   type ListField,
   type PageGroup,
+  type TextEntry,
 } from '../../lib/i18n/translations'
 import { iconOptions } from '../../lib/icons'
 
@@ -18,7 +22,7 @@ import { iconOptions } from '../../lib/icons'
 const KEEP_FILLED =
   'This is empty, so the original text is shown on the site. Fill it in to change it.'
 
-const textField = (entry: Extract<Entry, { kind?: 'text' }>, fieldset: string) =>
+const textField = (entry: TextEntry, fieldset: string) =>
   defineField({
     name: fieldNameForEntry(entry),
     title: entry.label,
@@ -45,7 +49,7 @@ const listItemField = (field: ListField) =>
         type: field.type === 'longText' ? 'localeText' : 'localeString',
       })
 
-const listField = (entry: Extract<Entry, { kind: 'list' }>, fieldset: string) => {
+const listField = (entry: ListEntry, fieldset: string) => {
   const textFields = entry.fields.filter((f) => f.type !== 'icon')
   const [titleField, subtitleField] = textFields
 
@@ -79,6 +83,59 @@ const listField = (entry: Extract<Entry, { kind: 'list' }>, fieldset: string) =>
       Rule.min(1).warning('This list is empty, so the original items are shown on the site.'),
   })
 }
+
+const linkField = (entry: LinkEntry, fieldset: string) =>
+  defineField({
+    name: fieldNameForEntry(entry),
+    title: entry.label,
+    description: entry.help,
+    type: 'link',
+    fieldset,
+    options: { collapsible: false },
+  })
+
+const imageField = (entry: ImageEntry, fieldset: string) =>
+  defineField({
+    name: fieldNameForEntry(entry),
+    title: entry.label,
+    description: [entry.help, entry.src ? 'Leave empty to keep the current artwork.' : '']
+      .filter(Boolean)
+      .join(' '),
+    type: 'image',
+    fieldset,
+    options: { hotspot: true, accept: 'image/*' },
+    fields: [
+      defineField({
+        name: 'alt',
+        title: 'Description for screen readers and Google',
+        description: 'Describe what is in the image in a few words.',
+        type: 'localeString',
+      }),
+    ],
+  })
+
+const entryField = (entry: Entry, fieldset: string) => {
+  switch (entry.kind) {
+    case 'list':
+      return listField(entry, fieldset)
+    case 'link':
+      return linkField(entry, fieldset)
+    case 'image':
+      return imageField(entry, fieldset)
+    default:
+      return textField(entry, fieldset)
+  }
+}
+
+const visibilityField = (docType: string, section: string) =>
+  defineField({
+    name: visibilityFieldName(docType, section),
+    title: 'Show this section on the website',
+    description: 'Switch off to hide this whole section. Its content is kept.',
+    type: 'boolean',
+    initialValue: true,
+    fieldset: section,
+  })
 
 /** Extra, non-text fields placed inside a section of a page document. */
 type ExtraFields = Record<string, FieldDefinition[]>
@@ -114,9 +171,8 @@ const pageSchema = (group: PageGroup) => {
   const extras = pageExtras[group.docType] ?? {}
 
   const fields = group.sections.flatMap((section) => [
-    ...section.entries.map((entry) =>
-      isList(entry) ? listField(entry, section.name) : textField(entry, section.name)
-    ),
+    ...(section.hideable ? [visibilityField(group.docType, section.name)] : []),
+    ...section.entries.map((entry) => entryField(entry, section.name)),
     ...(extras[section.name] ?? []).map((f) => ({ ...f, fieldset: section.name })),
   ])
 

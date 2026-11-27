@@ -15,14 +15,18 @@ export type NavLabels = {
   openMenu: string;
   closeMenu: string;
   languageLabel: string;
+  languageShortNames: Record<Locale, string>;
 };
+
+export type NavLogo = { src: string; alt: string };
 
 type NavigationProps = {
   locale: Locale;
   labels: NavLabels;
+  logo: NavLogo;
 };
 
-export default function Navigation({ locale, labels }: NavigationProps) {
+export default function Navigation({ locale, labels, logo }: NavigationProps) {
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -43,7 +47,13 @@ export default function Navigation({ locale, labels }: NavigationProps) {
       } fixed top-0 left-0 right-0 z-50  transition-padding duration-300 px-18 py-5 flex items-center justify-between max-lg:hidden`}
     >
       <a href={href("/")} className="flex items-center gap-2">
-        <Image src="/fullLogoLight.svg" alt="Logo" width={150} height={150} />
+        <Image
+          src={logo.src}
+          alt={logo.alt}
+          width={150}
+          height={40}
+          className="h-auto w-[150px] max-h-12 object-contain object-left"
+        />
       </a>
 
       <ul className="flex gap-6 text-white items-center">
@@ -67,7 +77,11 @@ export default function Navigation({ locale, labels }: NavigationProps) {
           <Button text={labels.contact} type="button" href={href("/contact")} />
         </li>
         <li>
-          <LanguageSwitcher locale={locale} label={labels.languageLabel} />
+          <LanguageSwitcher
+            locale={locale}
+            label={labels.languageLabel}
+            shortNames={labels.languageShortNames}
+          />
         </li>
       </ul>
     </nav>

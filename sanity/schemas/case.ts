@@ -74,37 +74,36 @@ export const caseSchema = defineType({
       type: 'image',
       group: 'media',
       description:
-        'The photo on the case card in the overview. Leave empty to use the main photo. Click the crop icon to choose which part must always stay visible.',
+        'The photo on the case card in the overview. Leave empty to use the first photo. Click the crop icon to choose which part must always stay visible.',
       options: { hotspot: true },
     }),
     defineField({
-      name: 'mainPhoto',
-      title: 'Photo 1',
-      type: 'image',
-      group: 'media',
-      description: 'First photo of the 6-photo grid on the case page.',
-      options: { hotspot: true },
-    }),
-    defineField({
-      name: 'subPhotos',
-      title: 'Photos 2 and 3',
+      name: 'gallery',
+      title: 'Photos',
       type: 'array',
       group: 'media',
-      description: 'Up to 2 photos, shown next to photo 1.',
-      of: [{ type: 'image', options: { hotspot: true } }],
+      description:
+        'Shown three per row on the case page. Drag photos in, drag to change the order. Click a photo, then the crop icon, to mark the part that must always stay visible.',
+      of: [
+        {
+          type: 'image',
+          options: { hotspot: true },
+          fields: [
+            defineField({
+              name: 'alt',
+              title: 'Description for screen readers and Google',
+              type: 'localeString',
+            }),
+          ],
+        },
+      ],
       options: { layout: 'grid' },
-      validation: (Rule) => Rule.max(2).error('Only 2 photos fit here — move the rest to "Photos 4 to 6".'),
     }),
-    defineField({
-      name: 'bottomPhotos',
-      title: 'Photos 4 to 6',
-      type: 'array',
-      group: 'media',
-      description: 'Up to 3 photos, shown as the second row.',
-      of: [{ type: 'image', options: { hotspot: true } }],
-      options: { layout: 'grid' },
-      validation: (Rule) => Rule.max(3).error('Only 3 photos fit in this row.'),
-    }),
+    // Old fixed photo slots. Still read by the site until
+    // scripts/sync-page-content.mjs moves them into "Photos".
+    defineField({ name: 'mainPhoto', type: 'image', hidden: true }),
+    defineField({ name: 'subPhotos', type: 'array', of: [{ type: 'image' }], hidden: true }),
+    defineField({ name: 'bottomPhotos', type: 'array', of: [{ type: 'image' }], hidden: true }),
     defineField({
       name: 'videoUrl',
       title: 'Video link',
@@ -180,7 +179,7 @@ export const caseSchema = defineType({
   ],
   orderings: [orderRankOrdering],
   preview: {
-    select: { title: 'title', subtitle: 'category.nl', media: 'cardImage', fallbackMedia: 'mainPhoto' },
+    select: { title: 'title', subtitle: 'category.nl', media: 'cardImage', fallbackMedia: 'gallery.0' },
     prepare: ({ title, subtitle, media, fallbackMedia }) => ({
       title,
       subtitle,

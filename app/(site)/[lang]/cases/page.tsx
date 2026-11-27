@@ -9,6 +9,7 @@ import { getDictionary } from "@/lib/i18n/dictionary";
 import { isLocale } from "@/lib/i18n/config";
 import { renderCopy, plainCopy } from "@/lib/i18n/copy";
 import { alternatesFor } from "@/lib/i18n/metadata";
+import { resolveLink } from "@/lib/links";
 
 export async function generateMetadata({
   params,
@@ -73,6 +74,7 @@ export default async function Cases({ params }: PageProps<"/[lang]/cases">) {
             ))}
           </ItemGrid>
         </Section>
+        {t.visible("casesPage", "cta") && (
         <Section
           className="text-white flex-col flex gap-8 md:items-center"
           background="red"
@@ -83,11 +85,12 @@ export default async function Cases({ params }: PageProps<"/[lang]/cases">) {
           <Button
             text={t("cases.cta.button")}
             type="button"
-            href={contact.bookingUrl}
+            href={resolveLink(t.link("cases.cta.link"), lang, contact)}
             color="light"
             className="max-md:w-full max-md:justify-center"
           />
         </Section>
+        )}
       </div>
     </div>
   );

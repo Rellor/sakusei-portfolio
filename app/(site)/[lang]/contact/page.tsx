@@ -7,6 +7,7 @@ import { getDictionary } from "@/lib/i18n/dictionary";
 import { isLocale } from "@/lib/i18n/config";
 import { renderCopy, plainCopy } from "@/lib/i18n/copy";
 import { alternatesFor } from "@/lib/i18n/metadata";
+import { resolveLink } from "@/lib/links";
 
 export async function generateMetadata({
   params,
@@ -106,7 +107,7 @@ export default async function Contact({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  LinkedIn
+                  {t("social.linkedin")}
                 </a>
                 <span className="mx-2">|</span>
                 <a
@@ -115,7 +116,7 @@ export default async function Contact({
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Instagram
+                  {t("social.instagram")}
                 </a>
               </div>
             </li>
@@ -123,7 +124,7 @@ export default async function Contact({
           <Button
             text={t("contact.cta.button")}
             type="button"
-            href={settings.bookingUrl}
+            href={resolveLink(t.link("contact.cta.link"), lang, settings)}
             color="light"
             className="max-md:w-full max-md:justify-center"
           />

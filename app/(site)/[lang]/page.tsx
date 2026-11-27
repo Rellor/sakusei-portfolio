@@ -14,6 +14,7 @@ import { getDictionary } from "@/lib/i18n/dictionary";
 import { isLocale, localizedPath } from "@/lib/i18n/config";
 import { renderCopy, plainCopy } from "@/lib/i18n/copy";
 import { alternatesFor } from "@/lib/i18n/metadata";
+import { resolveLink } from "@/lib/links";
 
 export async function generateMetadata({
   params,
@@ -39,6 +40,9 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
   ]);
 
   const href = (path: string) => localizedPath(path, lang);
+  const go = (key: string) => resolveLink(t.link(key), lang, contact);
+  const show = (section: string) => t.visible("homepage", section);
+  const watermark = t.image("home.hero.watermark");
 
   const carouselWords = t.list("home.marquee").map((item) => item.text);
   const stats = t.list("home.stats");
@@ -61,26 +65,30 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             <Button
               text={t("home.hero.ctaPrimary")}
               type="button"
-              href={href("/contact")}
+              href={go("home.hero.ctaPrimaryLink")}
               className="max-md:w-full max-md:justify-center"
             />
             <Button
               text={t("home.hero.ctaSecondary")}
               type="link"
-              href={href("/cases")}
+              href={go("home.hero.ctaSecondaryLink")}
               hasLine={true}
             />
           </div>
 
-          <Image
-            src="/visual.svg"
-            className="absolute right-[-5%] top-[30%] -translate-y-1/2 opacity-5 w-2xl"
-            alt="Logo"
-            width={150}
-            height={150}
-          />
+          {watermark.src && (
+            <Image
+              src={watermark.src}
+              className="absolute right-[-5%] top-[30%] -translate-y-1/2 opacity-5 w-2xl pointer-events-none"
+              alt={watermark.alt}
+              aria-hidden={watermark.alt ? undefined : true}
+              width={150}
+              height={150}
+            />
+          )}
         </div>
-        <WordSlider items={carouselWords} />
+        {show("marquee") && <WordSlider items={carouselWords} />}
+        {show("about") && (
         <Section
           background="light"
           fullWidth={false}
@@ -111,11 +119,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <Button
             text={t("home.about.cta")}
             type="button"
-            href={href("/about")}
+            href={go("home.about.link")}
             className="max-md:w-full max-md:justify-center"
           />
         </Section>
+        )}
 
+        {show("cases") && (
         <Section
           background="dark"
           fullWidth={false}
@@ -126,7 +136,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             subtitle={t("home.cases.subtitle")}
             style="light"
             linkText={t("home.cases.link")}
-            link={href("/cases")}
+            link={go("home.cases.linkTarget")}
           />
           <ItemGrid cols={2}>
             {casesList.map((c: any) => (
@@ -144,6 +154,8 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
             ))}
           </ItemGrid>
         </Section>
+        )}
+        {show("process") && (
         <Section
           background="light"
           fullWidth={false}
@@ -168,11 +180,13 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <Button
             text={t("home.process.cta")}
             type="button"
-            href={href("/process-and-pricing")}
+            href={go("home.process.link")}
             color="dark"
             className="max-md:w-full max-md:justify-center"
           />
         </Section>
+        )}
+        {show("cta") && (
         <Section
           className="text-white flex-col flex gap-8 items-center"
           background="red"
@@ -183,11 +197,12 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           <Button
             text={t("home.cta.button")}
             type="button"
-            href={contact.bookingUrl}
+            href={go("home.cta.link")}
             color="light"
             className="max-md:w-full max-md:justify-center"
           />
         </Section>
+        )}
       </div>
     </div>
   );

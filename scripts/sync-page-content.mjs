@@ -9,8 +9,13 @@
  *      Site Settings), so earlier edits carry over;
  *   2. the defaults in the code.
  *
- * It also gives cases and pricing plans a drag-and-drop order (orderRank),
- * based on their old "Display order" numbers.
+ * It also:
+ *   - fills button destinations and switches every section on;
+ *   - uploads the current logos/icons from public/ into empty image fields, so
+ *     the editor sees the artwork that is on the site;
+ *   - moves case photos from the old fixed slots into the single "Photos" list;
+ *   - gives cases and pricing plans a drag-and-drop order (orderRank), based on
+ *     their old "Display order" numbers.
  *
  * Usage:
  *   node --env-file=.env.local scripts/sync-page-content.mjs --dry-run
@@ -18,9 +23,11 @@
  *   node --env-file=.env.local scripts/sync-page-content.mjs --delete-old   (also removes the old Translations document)
  */
 import { randomUUID } from 'node:crypto'
+import { createReadStream, existsSync } from 'node:fs'
+import { basename, join } from 'node:path'
 import { createClient } from '@sanity/client'
 import { LexoRank } from 'lexorank'
-import { pageGroups, fieldNameForEntry, isList } from '../lib/i18n/translations.ts'
+import { pageGroups, fieldNameForEntry, visibilityFieldName } from '../lib/i18n/translations.ts'
 
 const DRY_RUN = process.argv.includes('--dry-run')
 const DELETE_OLD = process.argv.includes('--delete-old')
@@ -96,6 +103,26 @@ function buildList(entry, legacyDoc) {
   })
 }
 
+const uploadedAssets = new Map()
+
+/** Uploads a file from public/ once and returns an image value for it. */
+async function publicImage(src, alt) {
+  const file = join(process.cwd(), 'public', src)
+  if (!existsSync(file)) return undefined
+  if (!uploadedAssets.has(src)) {
+    if (DRY_RUN) uploadedAssets.set(src, 'dry-run-asset')
+    else {
+      const asset = await client.assets.upload('image', createReadStream(file), { filename: basename(file) })
+      uploadedAssets.set(src, asset._id)
+    }
+  }
+  return {
+    _type: 'image',
+    asset: { _type: 'reference', _ref: uploadedAssets.get(src) },
+    alt: { _type: 'localeString', ...alt },
+  }
+}
+
 async function syncPages(existingById, legacyDoc, oldSiteSettings) {
   const tx = client.transaction()
   let filledCount = 0
@@ -106,10 +133,37 @@ async function syncPages(existingById, legacyDoc, oldSiteSettings) {
     const set = {}
 
     for (const section of group.sections) {
+      if (section.hideable) {
+        const field = visibilityFieldName(group.docType, section.name)
+        if (typeof current[field] !== 'boolean') set[field] = true
+      }
+
       for (const entry of section.entries) {
         const field = fieldNameForEntry(entry)
 
-        if (isList(entry)) {
+        if (entry.kind === 'link') {
+          if (current[field]?.kind) keptCount++
+          else {
+            set[field] = { _type: 'link', ...entry.link }
+            filledCount++
+          }
+          continue
+        }
+
+        if (entry.kind === 'image') {
+          if (current[field]?.asset || !entry.src) {
+            keptCount++
+            continue
+          }
+          const image = await publicImage(entry.src, entry.alt)
+          if (image) {
+            set[field] = image
+            filledCount++
+          }
+          continue
+        }
+
+        if (entry.kind === 'list') {
           if (Array.isArray(current[field]) && current[field].length) {
             keptCount++
             continue
@@ -163,6 +217,23 @@ async function addOrderRanks(tx, type) {
   }
 }
 
+/** Moves photos from the old fixed slots (main / sub / bottom) into "Photos". */
+async function migrateCaseGalleries(tx) {
+  const cases = await client.fetch(
+    `*[_type == "case" && (defined(mainPhoto) || defined(subPhotos) || defined(bottomPhotos))]{_id, title, gallery, mainPhoto, subPhotos, bottomPhotos}`
+  )
+  for (const c of cases) {
+    const legacy = [c.mainPhoto, ...(c.subPhotos ?? []), ...(c.bottomPhotos ?? [])].filter((img) => img?.asset)
+    const patch = { unset: ['mainPhoto', 'subPhotos', 'bottomPhotos'] }
+    if (!c.gallery?.length && legacy.length) {
+      patch.set = { gallery: legacy.map(({ _key, ...img }) => ({ ...img, _type: 'image', _key: _key ?? key() })) }
+    }
+    tx.patch(c._id, (p) => (patch.set ? p.set(patch.set) : p).unset(patch.unset))
+    console.log(`  ${c.title}: ${patch.set ? `${legacy.length} photo(s) moved to "Photos"` : 'old photo fields cleared'}`)
+  }
+  if (!cases.length) console.log('  nothing to move')
+}
+
 async function run() {
   console.log(`Syncing page content to ${projectId}/${dataset}${DRY_RUN ? ' (dry run — nothing is written)' : ''}\n`)
 
@@ -183,6 +254,9 @@ async function run() {
 
   console.log('Pages:')
   const { tx, filledCount, keptCount } = await syncPages(byId, legacyDoc, oldSiteSettings)
+
+  console.log('\nCase photos:')
+  await migrateCaseGalleries(tx)
 
   console.log('\nOrdering:')
   await addOrderRanks(tx, 'case')

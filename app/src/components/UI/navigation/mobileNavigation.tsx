@@ -7,16 +7,18 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import LanguageSwitcher from "../languageSwitcher";
 import { localizedPath, stripLocale, type Locale } from "@/lib/i18n/config";
-import type { NavLabels } from "./Navigation";
+import type { NavLabels, NavLogo } from "./Navigation";
 
 type MobileNavigationProps = {
   locale: Locale;
   labels: NavLabels;
+  logo: NavLogo;
 };
 
 export default function MobileNavigation({
   locale,
   labels,
+  logo,
 }: MobileNavigationProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -55,11 +57,21 @@ export default function MobileNavigation({
     >
       <div className="flex items-center justify-between">
         <a href={localizedPath("/", locale)} className="flex items-center gap-2">
-          <Image src="/fullLogoLight.svg" alt="Logo" width={120} height={120} />
+          <Image
+            src={logo.src}
+            alt={logo.alt}
+            width={120}
+            height={32}
+            className="h-auto w-[120px] max-h-10 object-contain object-left"
+          />
         </a>
 
         <div className="flex items-center gap-4">
-          <LanguageSwitcher locale={locale} label={labels.languageLabel} />
+          <LanguageSwitcher
+            locale={locale}
+            label={labels.languageLabel}
+            shortNames={labels.languageShortNames}
+          />
           <button
             type="button"
             aria-label={isOpen ? labels.closeMenu : labels.openMenu}

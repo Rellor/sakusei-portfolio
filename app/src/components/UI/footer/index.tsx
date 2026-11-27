@@ -26,13 +26,16 @@ export default async function Footer({ locale, className }: FooterProps) {
     { label: t("nav.contact"), href: href("/contact") },
   ];
 
+  const brandLogo = t.image("footer.brandLogo");
+  const bottomLogo = t.image("footer.bottomLogo");
+
   const serviceLinks = t.list("footer.services").map((item) => item.text);
 
   const contactLinks = [
     { label: contact.email, href: `mailto:${contact.email}` },
     { label: contact.location, href: contact.locationUrl },
-    { label: "Instagram", href: contact.instagramUrl },
-    { label: "LinkedIn", href: contact.linkedinUrl },
+    { label: t("social.instagram"), href: contact.instagramUrl },
+    { label: t("social.linkedin"), href: contact.linkedinUrl },
   ];
 
   return (
@@ -53,28 +56,40 @@ export default async function Footer({ locale, className }: FooterProps) {
               href={href("/")}
               className="flex items-center gap-2 text-white font-semibold tracking-wide"
             >
-              <svg viewBox="0 0 40 40" fill="none" width="28" height="28">
-                <circle
-                  cx="20"
-                  cy="20"
-                  r="17"
-                  stroke="white"
-                  strokeWidth="1.2"
-                  fill="none"
-                  opacity=".7"
+              {brandLogo.src ? (
+                <Image
+                  src={brandLogo.src}
+                  alt={brandLogo.alt}
+                  width={140}
+                  height={32}
+                  className="h-8 w-auto object-contain object-left"
                 />
-                <circle
-                  cx="20"
-                  cy="20"
-                  r="11"
-                  stroke="white"
-                  strokeWidth="1"
-                  fill="none"
-                  opacity=".5"
-                />
-                <circle cx="23" cy="16" r="2.5" fill="#98141A" />
-              </svg>
-              sakusei
+              ) : (
+                <>
+                  <svg viewBox="0 0 40 40" fill="none" width="28" height="28">
+                    <circle
+                      cx="20"
+                      cy="20"
+                      r="17"
+                      stroke="white"
+                      strokeWidth="1.2"
+                      fill="none"
+                      opacity=".7"
+                    />
+                    <circle
+                      cx="20"
+                      cy="20"
+                      r="11"
+                      stroke="white"
+                      strokeWidth="1"
+                      fill="none"
+                      opacity=".5"
+                    />
+                    <circle cx="23" cy="16" r="2.5" fill="#98141A" />
+                  </svg>
+                  sakusei
+                </>
+              )}
             </Link>
             <p className="text-white/50 text-sm leading-relaxed">
               {renderCopy(t("footer.tagline"))}
@@ -145,13 +160,15 @@ export default async function Footer({ locale, className }: FooterProps) {
           <span className="text-white/40 text-[11px]">
             {t("footer.copyright", { year: new Date().getFullYear() })}
           </span>
-          <Image
-            className="opacity-20"
-            src="/textLogoLight.svg"
-            alt="Sakusei"
-            width={70}
-            height={20}
-          />
+          {bottomLogo.src && (
+            <Image
+              className="opacity-20 h-5 w-auto object-contain"
+              src={bottomLogo.src}
+              alt={bottomLogo.alt}
+              width={70}
+              height={20}
+            />
+          )}
         </div>
       </div>
     </footer>

@@ -31,6 +31,14 @@ const TIPS: { title: string; body: string }[] = [
     body: 'Click "Add item" to add one, drag the handle (⋮⋮) on the left to change the order, and use the ⋯ menu to remove one.',
   },
   {
+    title: 'Hide a section',
+    body: 'Most blocks on a page have a "Show this section on the website" switch at the top. Switch it off to hide the block; its text is kept for later.',
+  },
+  {
+    title: 'Where a button goes',
+    body: 'Under each button text you choose where it goes: a page on the site, the booking calendar, an email to you, or another website.',
+  },
+  {
     title: 'Cases and pricing plans',
     body: 'Add a new one with the pencil icon at the top of the list. Drag cases and plans up or down in the list to change their order on the website.',
   },

@@ -7,9 +7,10 @@ import ProcessSteps from "@/app/src/components/UI/processSteps";
 import PriceItem from "@/app/src/components/UI/priceItem";
 import { getPricingPlans, getContactSettings } from "@/sanity/lib/queries";
 import { getDictionary } from "@/lib/i18n/dictionary";
-import { isLocale, localizedPath } from "@/lib/i18n/config";
+import { isLocale } from "@/lib/i18n/config";
 import { renderCopy, plainCopy } from "@/lib/i18n/copy";
 import { alternatesFor } from "@/lib/i18n/metadata";
+import { resolveLink } from "@/lib/links";
 
 export async function generateMetadata({
   params,
@@ -35,6 +36,9 @@ export default async function ProcessAndPricing({
     getPricingPlans(lang),
     getContactSettings(lang),
   ]);
+
+  const go = (key: string) => resolveLink(t.link(key), lang, contact);
+  const show = (section: string) => t.visible("pricingPage", section);
 
   const steps = t.list("pricing.steps").map((step, index) => ({
     step: t("pricing.steps.label", { n: String(index + 1).padStart(2, "0") }),
@@ -63,6 +67,7 @@ export default async function ProcessAndPricing({
           </div>
         </div>
 
+        {show("process") && (
         <Section
           className="text-white flex-col flex gap-8"
           background="dark"
@@ -78,7 +83,9 @@ export default async function ProcessAndPricing({
           />
           <ProcessSteps steps={steps} />
         </Section>
+        )}
 
+        {show("plans") && (
         <Section
           className="text-white flex-col flex gap-8"
           background="dark"
@@ -103,12 +110,14 @@ export default async function ProcessAndPricing({
                 key={plan._id ?? index}
                 {...plan}
                 ctaText={t("pricing.card.button")}
-                ctaHref={localizedPath("/contact", lang)}
+                ctaHref={go("pricing.card.link")}
               />
             ))}
           </div>
         </Section>
+        )}
 
+        {show("cta") && (
         <Section
           className="text-white flex-col flex gap-8"
           background="red"
@@ -119,11 +128,12 @@ export default async function ProcessAndPricing({
           <Button
             text={t("pricing.cta.button")}
             type="button"
-            href={contact.bookingUrl}
+            href={go("pricing.cta.link")}
             color="light"
             className="max-md:w-full max-md:justify-center"
           />
         </Section>
+        )}
       </div>
     </div>
   );
